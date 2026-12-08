@@ -434,6 +434,7 @@ public static class CoinDodgeSetup
         // HUD
         var canvas = CreateCanvas("HUD Canvas");
         var hud = canvas.gameObject.AddComponent<HUD>();
+        canvas.gameObject.AddComponent<DamageNumbers>();
         hud.coinsText = CreateText(canvas, "Coins", "COINS  0", 54, TitleColor, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.coinsText, new Vector2(0, 1), new Vector2(40, -30), TextAnchor.UpperLeft);
         hud.distanceText = CreateText(canvas, "Distance", "0 m", 54, Color.white, Vector2.zero, new Vector2(600, 80));

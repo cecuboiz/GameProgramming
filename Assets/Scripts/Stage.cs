@@ -22,7 +22,14 @@ public class Stage : MonoBehaviour
     public Vector3 cameraOffset = new Vector3(0, 11f, -8f);
     public float cameraPitch = 55f;
 
+    [Header("Camera shake")]
+    public float shakeMaxOffset = 0.45f;  // meters at full trauma
+    public float shakeMaxAngle = 2.5f;    // degrees of roll at full trauma
+    public float shakeFrequency = 22f;
+    public float traumaDecay = 1.6f;      // per second
+
     public float ScrollZ { get; private set; }
+    float trauma;                          // 0..1, shake strength = trauma squared
     public bool Scrolling { get; set; } = true;
 
     readonly Queue<Transform> tiles = new Queue<Transform>();
@@ -68,8 +75,25 @@ public class Stage : MonoBehaviour
     void UpdateCamera()
     {
         if (followCamera == null) return;
-        followCamera.transform.position = new Vector3(cameraOffset.x, cameraOffset.y, ScrollZ + cameraOffset.z);
-        followCamera.transform.rotation = Quaternion.Euler(cameraPitch, 0, 0);
+
+        // Smooth random shake (Perlin noise), strongest right after a big hit.
+        trauma = Mathf.Max(0f, trauma - traumaDecay * Time.unscaledDeltaTime);
+        float shake = trauma * trauma;
+        float t = Time.unscaledTime * shakeFrequency;
+        Vector3 offset = new Vector3(
+            (Mathf.PerlinNoise(t, 0.1f) * 2f - 1f),
+            (Mathf.PerlinNoise(0.2f, t) * 2f - 1f),
+            0f) * shakeMaxOffset * shake;
+        float roll = (Mathf.PerlinNoise(t, t * 0.5f) * 2f - 1f) * shakeMaxAngle * shake;
+
+        followCamera.transform.position = new Vector3(cameraOffset.x, cameraOffset.y, ScrollZ + cameraOffset.z) + offset;
+        followCamera.transform.rotation = Quaternion.Euler(cameraPitch, 0, roll);
+    }
+
+    // Adds shake: 0.1 = small bump, 0.3 = big hit, 0.7 = game over.
+    public static void Shake(float amount)
+    {
+        if (Instance != null) Instance.trauma = Mathf.Min(1f, Instance.trauma + amount);
     }
 
     void PlaceTile(Transform tile)

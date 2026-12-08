@@ -51,6 +51,7 @@ public class Monster : MonoBehaviour
         if (IsDead) return;
         hp -= damage;
         Effects.Flash(look);
+        DamageNumbers.Show(transform.position + Vector3.up * 1.2f, "-" + damage, Color.white);
         if (hp <= 0)
         {
             Die();
@@ -70,6 +71,8 @@ public class Monster : MonoBehaviour
         if (look != null) look.PlayDie();
         Effects.Spawn(deathEffect, transform.position + Vector3.up * 0.3f);
         SoundFX.Play(deathSound);
+        DamageNumbers.Show(transform.position + Vector3.up * 1.8f, "+" + coinDrop, new Color(1f, 0.82f, 0.2f), 1.2f + 0.2f * coinDrop);
+        Stage.Shake(0.1f + 0.08f * coinDrop);   // red (2 coins) shakes more than blue
 
         for (int i = 0; i < coinDrop; i++)
         {

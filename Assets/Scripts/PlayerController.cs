@@ -120,6 +120,7 @@ public class PlayerController : MonoBehaviour
         if (look != null) look.PlayDie();
         SoundFX.Play(SoundFX.Sound.PlayerDie, 0f);
         MusicPlayer.FadeTo(0.25f);
+        Stage.Shake(0.75f);
         Invoke(nameof(Restart), restartDelay);
     }
 
