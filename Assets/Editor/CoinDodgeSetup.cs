@@ -37,7 +37,8 @@ public static class CoinDodgeSetup
     const string GameScene = "Assets/Scenes/Game.unity";
     const string MenuScene = "Assets/Scenes/MainMenu.unity";
 
-    const string TitlePlaceholder = "GAME TITLE";
+    const string GameTitle = "UNCLE VOVA";          // game name (#27)
+    const string ProductName = "Uncle Vova";        // window / build name
 
     static readonly Color MenuBackground = new Color(0.11f, 0.14f, 0.22f);
     static readonly Color TitleColor = new Color(1f, 0.85f, 0.2f);
@@ -81,8 +82,10 @@ public static class CoinDodgeSetup
             new EditorBuildSettingsScene(GameScene, true),
         };
 
+        PlayerSettings.productName = ProductName;   // window title and .exe name
+
         EditorSceneManager.OpenScene(MenuScene);
-        EditorUtility.DisplayDialog("CoinDodge",
+        EditorUtility.DisplayDialog(ProductName,
             "Done!\n\n- Heroes: " + RosterPath + "\n- Prefabs: " + PrefabDir +
             "\n- Scenes: MainMenu, Game\n\nPress Play on the MainMenu scene.", "OK");
     }
@@ -860,7 +863,7 @@ public static class CoinDodgeSetup
         menu.showcaseRoot = showcase;
         menu.showcaseModels = models;
 
-        var title = CreateText(canvas, "Title", TitlePlaceholder, 110, TitleColor, new Vector2(430, 340), new Vector2(1100, 180));
+        var title = CreateText(canvas, "Title", GameTitle, 130, TitleColor, new Vector2(430, 340), new Vector2(1100, 180));
         title.fontStyle = FontStyle.Bold;
         AddOutline(title);
 
