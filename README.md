@@ -1,8 +1,16 @@
 # CoinDodge
 
-Unity 6 (6000.6.11f1, URP) 3D 게임 — 코인을 모으고 따라오는 적을 피한다.
+Unity 6 (6000.6.11f1, URP) 3D 액션 게임 — 영웅을 골라 앞으로 나아가며, 멀리서 몰려오는 파랑·빨강 슬라임을 공으로 쓰러뜨리고 코인을 모은다.
 
 AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해서, 업그레이드를 하나씩 커밋으로 추가하는 기말 프로젝트입니다.
+
+## 현재 게임
+
+- 시작 메뉴에서 영웅 선택 (`<` `>` 또는 ← →): MAX(남) / LUNA(여)
+- 화면이 계속 앞으로 스크롤되고 영웅도 함께 전진
+- 조작: WASD 이동, Shift 달리기, 마우스 조준 + 왼쪽 클릭(누르고 있으면 연사)으로 공 발사
+- 파랑 슬라임: 체력 1, 코인 1개 / 빨강 슬라임: 체력 2, 코인 2개, 플레이어 쪽으로 다가옴
+- 몬스터에게 닿으면 GAME OVER → 2.5초 후 재시작
 
 ## 원본 게임 (v1.0-original)
 
@@ -15,12 +23,17 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 
 원본으로 돌아가기: `git checkout v1.0-original`
 
+## 프로젝트 열기
+
+1. 아래 외부 에셋 2개를 Asset Store에서 임포트 (라이선스 때문에 저장소에는 포함하지 않음)
+2. Window → Rendering → Render Pipeline Converter → Built-in → URP, Material 관련 항목만 체크 → Scan → Convert Assets
+3. **Tools → CoinDodge → Build Everything** (머티리얼, 프리팹, 영웅 목록, MainMenu·Game 씬을 생성)
+4. `MainMenu` 씬에서 Play
+
 ## 외부 에셋
 
-Asset Store 라이선스 때문에 저장소에는 포함하지 않았습니다. 프로젝트를 열기 전에 직접 임포트하세요.
-
-- [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) (Dungeon Mason) — 플레이어(TurtleShell), 적(Slime) 모델
-  - 임포트 후: Window → Rendering → Render Pipeline Converter → Built-in to URP → Material Upgrade
+- [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) (Dungeon Mason) — 슬라임 몬스터 (빨강 슬라임은 텍스처 색상 변환으로 직접 제작)
+- [Battle Royale Duo Polyart PBR](https://assetstore.unity.com/packages/3d/characters/humanoids/battle-royale-duo-polyart-pbr-185080) (Dungeon Mason) — 남/여 영웅
 
 ## 업그레이드 목록
 
@@ -28,11 +41,16 @@ Asset Store 라이선스 때문에 저장소에는 포함하지 않았습니다.
 
 | # | 분류 | 업그레이드 |
 |---|---|---|
-| 01 | 기능 | 점수 시스템: `ScoreManager`로 분리, 코인마다 점수(10점), 모은 코인 수 / 전체 코인 수, 모두 모으면 클리어 메시지, 적에게 닿으면 점수 초기화, 점수 변경 이벤트 |
+| 01 | 기능 | 점수 시스템: `ScoreManager`로 분리, 코인마다 점수, 모은 코인 수, 점수 변경 이벤트 |
 | 02 | 기능 | 달리기: Shift를 누르면 2배 속도, 스태미나 3초 (다 쓰면 30% 회복될 때까지 달리기 불가) |
-| 03 | 기능 | 공 발사: 마우스로 조준, 왼쪽 클릭(누르고 있으면 연사, 0.25초 간격)으로 공을 쏨. 공에 맞은 적은 뒤로 밀려남 |
-| 04 | 기능 | 경기장 벽 + 공 튕기기: 사방 벽(플레이 시작 시 자동 생성), 플레이어·적이 밖으로 못 나감, 공이 벽과 적에 맞으면 튕김 (최대 5번) |
-| 05 | 그래픽 | 3D 몬스터 모델: 큐브 대신 플레이어 = TurtleShell, 적 = Slime. 이동 방향으로 회전, 걷기/대기/피격 애니메이션 (`CharacterModel`) |
-| 06 | UI/UX | 시작 메뉴 (`MainMenu` 씬): 큰 거북이 캐릭터 + 게임 제목 + NEW GAME / UNLOCK FULL GAME / SETTINGS / CREDITS. 설정 = 마스터 볼륨, 전체화면 (PlayerPrefs 저장). NEW GAME을 누르면 거북이가 Victory 모션 후 게임 시작 |
+| 03 | 기능 | 공 발사: 마우스로 조준, 왼쪽 클릭(누르고 있으면 연사, 0.25초 간격)으로 공을 쏨 |
+| 04 | 기능 | 벽 + 공 튕기기: 플레이어·적이 밖으로 못 나감, 공이 벽과 적에 맞으면 튕김 (최대 5번) |
+| 05 | 그래픽 | 3D 몬스터 모델: 큐브 대신 3D 모델, 이동 방향으로 회전, 걷기/대기/피격/사망 애니메이션 (`CharacterModel`) |
+| 06 | UI/UX | 시작 메뉴 (`MainMenu` 씬): 큰 캐릭터 + 게임 제목 + NEW GAME / UNLOCK FULL GAME / SETTINGS / CREDITS. 설정 = 마스터 볼륨, 전체화면 (PlayerPrefs 저장) |
+| 07 | 기능 | 영웅 선택: 남/여 영웅(`HeroRoster` ScriptableObject), 메뉴에서 `<` `>`로 선택, 선택은 PlayerPrefs에 저장, 게임에서 선택한 영웅으로 플레이 (달리기/피격/사망/승리 애니메이션) |
+| 08 | 기능 | 전진 스크롤 스테이지 (`Stage`): 끝없이 이어지는 트랙(타일 재활용), 카메라가 앞으로 이동, 영웅이 화면 안에서 함께 전진, 마우스 방향으로 영웅이 회전 |
+| 09 | 기능 | 몬스터 웨이브 (`Monster`, `MonsterSpawner`, 프리팹): 멀리서 줄지어 등장, 파랑 = 체력 1 / 빨강 = 체력 2 + 플레이어 추적, 거리에 따라 웨이브 간격↓ 몬스터 수↑ 빨강 비율↑ |
+| 10 | 기능 | 코인 보상: 파랑 1개, 빨강 2개 코인을 떨어뜨림, 코인이 튀어올랐다가 자석처럼 영웅에게 날아옴 |
+| 11 | UI/UX | HUD: 코인 수(왼쪽 위), 이동 거리(오른쪽 위), GAME OVER 표시 + 자동 재시작 |
 
 사용한 프롬프트는 [PROMPTS.md](PROMPTS.md) 참고.

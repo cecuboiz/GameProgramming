@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
@@ -6,71 +7,300 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Editor tools: Unity menu  Tools > CoinDodge.
-// They build scenes inside Unity, so scene files are never edited from outside.
+// Editor tool: Unity menu  Tools > CoinDodge > Build Everything.
+// Builds materials, prefabs, the hero list and both scenes inside Unity,
+// so scene files are never edited from outside. Safe to run again.
 public static class CoinDodgeSetup
 {
-    const string GameScene = "Assets/Scenes/SampleScene.unity";
+    // Asset Store packs (imported by hand, not in git)
+    const string MonsterPack = "Assets/RPG Monster DUO PBR Polyart/";
+    const string SlimePrefab = MonsterPack + "Prefabs/PolyartDefault/SlimePolyart.prefab";
+    const string SlimeMaterial = MonsterPack + "Materials/PolyartDefault.mat";
+    const string PolyartAlbedo = MonsterPack + "Textures/Albedo.png";
+    const string PolyartEmission = MonsterPack + "Textures/Emission.png";
+    const string HeroPack = "Assets/BattleRoyaleDuoPAPBR/";
+    const string MalePrefab = HeroPack + "Prefab/Character/DefaultMalePolyart.prefab";
+    const string FemalePrefab = HeroPack + "Prefab/Character/DefaultFemalePolyart.prefab";
+
+    // Our own assets
+    const string MaterialDir = "Assets/Materials";
+    const string PrefabDir = "Assets/Prefabs";
+    const string DataDir = "Assets/Data";
+    const string RosterPath = DataDir + "/HeroRoster.asset";
+    const string GameScene = "Assets/Scenes/Game.unity";
     const string MenuScene = "Assets/Scenes/MainMenu.unity";
-    const string PrefabDir = "Assets/RPG Monster DUO PBR Polyart/Prefabs/PolyartDefault/";
-    const string TurtlePrefab = PrefabDir + "TurtleShellPolyart.prefab";
-    const string SlimePrefab = PrefabDir + "SlimePolyart.prefab";
 
     const string TitlePlaceholder = "GAME TITLE";
 
-    static readonly Color Background = new Color(0.11f, 0.14f, 0.22f);
+    static readonly Color MenuBackground = new Color(0.11f, 0.14f, 0.22f);
     static readonly Color TitleColor = new Color(1f, 0.85f, 0.2f);
     static readonly Color ButtonNormal = new Color(0.12f, 0.16f, 0.28f, 0.92f);
     static readonly Color ButtonHighlight = new Color(1f, 0.62f, 0.15f, 1f);
     static readonly Color ButtonPressed = new Color(0.8f, 0.45f, 0.1f, 1f);
     static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.65f);
 
-    // ------------------------------------------------------------------ #05
-
-    [MenuItem("Tools/CoinDodge/1. Setup Monster Models (#05)")]
-    static void SetupMonsterModels()
+    [MenuItem("Tools/CoinDodge/Build Everything")]
+    static void BuildEverything()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        var scene = EditorSceneManager.OpenScene(GameScene);
+        if (!CheckPacks()) return;
 
-        bool ok = AssignModel("Player", TurtlePrefab) & AssignModel("Enemy", SlimePrefab);
+        EnsureFolder(MaterialDir);
+        EnsureFolder(PrefabDir);
+        EnsureFolder(DataDir);
 
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
+        HeroRoster roster = BuildHeroRoster();
+        GameObject coin = BuildCoinPrefab();
+        Material redSlime = BuildRedSlimeMaterial();
+        GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin);
+        GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin);
+        AssetDatabase.SaveAssets();
+
+        BuildGameScene(roster, blue, red);
+        BuildMenuScene(roster);
+
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(MenuScene, true),
+            new EditorBuildSettingsScene(GameScene, true),
+        };
+
+        EditorSceneManager.OpenScene(MenuScene);
         EditorUtility.DisplayDialog("CoinDodge",
-            ok ? "Player = TurtleShell, Enemy = Slime. Scene saved." : "Something was missing, see Console.", "OK");
+            "Done!\n\n- Heroes: " + RosterPath + "\n- Prefabs: " + PrefabDir +
+            "\n- Scenes: MainMenu, Game\n\nPress Play on the MainMenu scene.", "OK");
     }
 
-    static bool AssignModel(string objectName, string prefabPath)
+    static bool CheckPacks()
     {
-        var go = GameObject.Find(objectName);
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        if (go == null) { Debug.LogError("Not found in scene: " + objectName); return false; }
-        if (prefab == null) { Debug.LogError("Prefab not found: " + prefabPath); return false; }
-
-        var model = go.GetComponent<CharacterModel>();
-        if (model == null) model = Undo.AddComponent<CharacterModel>(go);
-        Undo.RecordObject(model, "Assign model");
-        model.modelPrefab = prefab;
-        EditorUtility.SetDirty(model);
+        string[] needed = { SlimePrefab, SlimeMaterial, MalePrefab, FemalePrefab };
+        foreach (string path in needed)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Object>(path) == null)
+            {
+                EditorUtility.DisplayDialog("CoinDodge", "Missing asset:\n" + path +
+                    "\n\nImport 'RPG Monster Duo PBR Polyart' and 'Battle Royale Duo Polyart PBR' from the Asset Store first.", "OK");
+                return false;
+            }
+        }
         return true;
     }
 
-    // ------------------------------------------------------------------ #06
+    // ------------------------------------------------------------------ data + prefabs
 
-    [MenuItem("Tools/CoinDodge/2. Build Main Menu (#06)")]
-    static void BuildMainMenu()
+    static HeroRoster BuildHeroRoster()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var roster = AssetDatabase.LoadAssetAtPath<HeroRoster>(RosterPath);
+        if (roster == null)
+        {
+            roster = ScriptableObject.CreateInstance<HeroRoster>();
+            AssetDatabase.CreateAsset(roster, RosterPath);
+        }
+
+        // Keep the user's edits (names etc.) when the tool runs again.
+        if (roster.heroes == null || roster.heroes.Length == 0)
+        {
+            roster.heroes = new[]
+            {
+                new HeroRoster.Hero
+                {
+                    displayName = "MAX",
+                    prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MalePrefab),
+                    idleState = "IdleBattle01_AR_Anim",
+                    moveState = "RunFWD_AR_Anim",
+                    hitState = "GetHit01_AR_Anim",
+                    dieState = "Die_AR_Anim",
+                    victoryState = "VictoryNormal_AR_Anim",
+                },
+                new HeroRoster.Hero
+                {
+                    displayName = "LUNA",
+                    prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FemalePrefab),
+                    idleState = "IdleBattle01_HG01_Anim",
+                    moveState = "RunFWD_HG01_Anim",
+                    hitState = "GetHit01_HG01_Anim",
+                    dieState = "Die_HG01_Anim",
+                    victoryState = "Victory_HG01_Anim",
+                },
+            };
+        }
+        EditorUtility.SetDirty(roster);
+        return roster;
+    }
+
+    static GameObject BuildCoinPrefab()
+    {
+        var root = new GameObject("Coin");
+        var col = root.AddComponent<SphereCollider>();
+        col.isTrigger = true;
+        col.radius = 0.35f;
+        root.AddComponent<Coin>();
+
+        var visual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        visual.name = "Visual";
+        visual.transform.SetParent(root.transform, false);
+        visual.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        visual.transform.localScale = new Vector3(0.5f, 0.04f, 0.5f);
+        Object.DestroyImmediate(visual.GetComponent<Collider>());
+        var gold = GetOrCreateMaterial(MaterialDir + "/Coin_Gold.mat", new Color(1f, 0.78f, 0.15f));
+        gold.SetFloat("_Metallic", 0.6f);
+        gold.SetFloat("_Smoothness", 0.75f);
+        visual.GetComponent<Renderer>().sharedMaterial = gold;
+
+        return SavePrefab(root, PrefabDir + "/Coin.prefab");
+    }
+
+    static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float homing, float scale, GameObject coinPrefab)
+    {
+        var root = new GameObject(name);
+        var col = root.AddComponent<SphereCollider>();
+        col.isTrigger = true;
+        col.radius = 0.45f * scale;
+        var rb = root.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        var look = root.AddComponent<CharacterModel>();
+        look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SlimePrefab);
+        look.modelScale = scale;
+        look.materialOverride = material;
+
+        var monster = root.AddComponent<Monster>();
+        monster.maxHp = hp;
+        monster.coinDrop = coins;
+        monster.speed = speed;
+        monster.homing = homing;
+        monster.coinPrefab = coinPrefab;
+
+        return SavePrefab(root, PrefabDir + "/" + name + ".prefab");
+    }
+
+    // Copy of the slime material whose blue colors are turned red.
+    static Material BuildRedSlimeMaterial()
+    {
+        Texture2D albedo = HueShiftedCopy(PolyartAlbedo, MaterialDir + "/SlimeRed_Albedo.png");
+        Texture2D emission = HueShiftedCopy(PolyartEmission, MaterialDir + "/SlimeRed_Emission.png");
+
+        var source = AssetDatabase.LoadAssetAtPath<Material>(SlimeMaterial);
+        string path = MaterialDir + "/SlimeRed.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(source);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        else mat.CopyPropertiesFromMaterial(source);
+
+        mat.SetTexture("_BaseMap", albedo);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", albedo);
+        if (emission != null && mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", emission);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    static Texture2D HueShiftedCopy(string sourcePath, string targetPath)
+    {
+        if (!File.Exists(sourcePath)) return null;
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(sourcePath));
+
+        Color[] pixels = tex.GetPixels();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            Color c = pixels[i];
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s > 0.3f && h > 0.5f && h < 0.8f)   // blue / violet
+            {
+                float newHue = Mathf.Repeat((h - 0.62f) * 0.4f, 1f); // -> red
+                Color shifted = Color.HSVToRGB(newHue, Mathf.Min(1f, s * 1.1f), v);
+                shifted.a = c.a;
+                pixels[i] = shifted;
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        File.WriteAllBytes(targetPath, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+
+        AssetDatabase.ImportAsset(targetPath);
+        var src = (TextureImporter)AssetImporter.GetAtPath(sourcePath);
+        var dst = (TextureImporter)AssetImporter.GetAtPath(targetPath);
+        if (src != null && dst != null)
+        {
+            dst.filterMode = src.filterMode;
+            dst.mipmapEnabled = src.mipmapEnabled;
+            dst.wrapMode = src.wrapMode;
+            dst.sRGBTexture = src.sRGBTexture;
+            dst.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(targetPath);
+    }
+
+    // ------------------------------------------------------------------ game scene
+
+    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red)
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+        var cam = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
+        cam.farClipPlane = 200f;
+        cam.transform.position = new Vector3(0, 11f, -8f);
+        cam.transform.rotation = Quaternion.Euler(55, 0, 0);
+
+        var light = Object.FindAnyObjectByType<Light>();
+        if (light != null)
+        {
+            light.transform.rotation = Quaternion.Euler(50, -30, 0);
+            light.shadows = LightShadows.Soft;
+        }
+
+        var stage = new GameObject("Stage").AddComponent<Stage>();
+        stage.groundMaterialA = GetOrCreateMaterial(MaterialDir + "/Track_A.mat", new Color(0.36f, 0.56f, 0.33f));
+        stage.groundMaterialB = GetOrCreateMaterial(MaterialDir + "/Track_B.mat", new Color(0.30f, 0.48f, 0.28f));
+        stage.wallMaterial = GetOrCreateMaterial(MaterialDir + "/Track_Wall.mat", new Color(0.42f, 0.36f, 0.32f));
+        stage.followCamera = cam;
+
+        var player = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        player.name = "Player";
+        player.transform.position = new Vector3(0, 0.5f, 0);
+        var rb = player.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        player.AddComponent<CharacterModel>();          // model comes from the chosen hero
+        player.AddComponent<PlayerController>().roster = roster;
+        player.AddComponent<BallShooter>();
+
+        var spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+        spawner.blueMonster = blue;
+        spawner.redMonster = red;
+
+        // HUD
+        var canvas = CreateCanvas("HUD Canvas");
+        var hud = canvas.gameObject.AddComponent<HUD>();
+        hud.coinsText = CreateText(canvas, "Coins", "COINS  0", 54, TitleColor, Vector2.zero, new Vector2(600, 80));
+        Anchor(hud.coinsText, new Vector2(0, 1), new Vector2(40, -30), TextAnchor.UpperLeft);
+        hud.distanceText = CreateText(canvas, "Distance", "0 m", 54, Color.white, Vector2.zero, new Vector2(600, 80));
+        Anchor(hud.distanceText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
+        hud.gameOverText = CreateText(canvas, "Game Over", "GAME OVER", 130, new Color(1f, 0.3f, 0.25f), new Vector2(0, 60), new Vector2(1200, 200));
+        hud.gameOverText.fontStyle = FontStyle.Bold;
+        AddOutline(hud.gameOverText);
+        hud.gameOverText.gameObject.SetActive(false);
+        foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
+
+        EditorSceneManager.SaveScene(scene, GameScene);
+    }
+
+    // ------------------------------------------------------------------ main menu
+
+    static void BuildMenuScene(HeroRoster roster)
+    {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        // Camera + light
         var camGo = new GameObject("Main Camera");
         camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>();
         camGo.AddComponent<AudioListener>();
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = Background;
+        cam.backgroundColor = MenuBackground;
         camGo.transform.position = new Vector3(0, 1.6f, -7f);
         camGo.transform.LookAt(new Vector3(0, 1.1f, 0));
 
@@ -81,52 +311,55 @@ public static class CoinDodgeSetup
         light.shadows = LightShadows.Soft;
         lightGo.transform.rotation = Quaternion.Euler(45, 20, 0);
 
-        // Stage + big turtle on the left
         var stage = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         stage.name = "Stage";
         stage.transform.position = new Vector3(-2.3f, -0.05f, 0);
         stage.transform.localScale = new Vector3(3.2f, 0.05f, 3.2f);
-        stage.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial("Assets/Materials/MenuStage.mat", new Color(0.25f, 0.55f, 0.4f));
+        stage.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial(MaterialDir + "/MenuStage.mat", new Color(0.25f, 0.55f, 0.4f));
 
-        Transform turtle = null;
-        var turtlePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
-        if (turtlePrefab != null)
+        // All heroes stand on the stage; only the selected one is shown.
+        var showcase = new GameObject("Hero Showcase").transform;
+        showcase.position = new Vector3(-2.3f, 0, 0);
+        showcase.rotation = Quaternion.Euler(0, 160, 0);
+        var models = new GameObject[roster.heroes.Length];
+        for (int i = 0; i < roster.heroes.Length; i++)
         {
-            var t = (GameObject)PrefabUtility.InstantiatePrefab(turtlePrefab);
-            t.name = "Turtle (showcase)";
-            t.transform.position = new Vector3(-2.3f, 0, 0);
-            t.transform.rotation = Quaternion.Euler(0, 160, 0);
-            t.transform.localScale = Vector3.one * 2.2f;
-            turtle = t.transform;
+            var hero = roster.heroes[i];
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(hero.prefab, showcase);
+            go.name = "Hero " + hero.displayName;
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one * hero.menuScale;
+            go.SetActive(i == 0);
+            models[i] = go;
         }
-        else Debug.LogError("Turtle prefab not found: " + TurtlePrefab);
 
-        // UI
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-
-        var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        var canvas = canvasGo.transform;
-
-        var menu = canvasGo.AddComponent<MainMenu>();
-        menu.showcaseModel = turtle;
+        var canvas = CreateCanvas("Canvas");
+        var menu = canvas.gameObject.AddComponent<MainMenu>();
+        menu.gameSceneName = Path.GetFileNameWithoutExtension(GameScene);
+        menu.roster = roster;
+        menu.showcaseRoot = showcase;
+        menu.showcaseModels = models;
 
         var title = CreateText(canvas, "Title", TitlePlaceholder, 110, TitleColor, new Vector2(430, 340), new Vector2(1100, 180));
         title.fontStyle = FontStyle.Bold;
-        var outline = title.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0, 0, 0, 0.8f);
-        outline.effectDistance = new Vector2(4, -4);
+        AddOutline(title);
 
-        // Main buttons
+        // Main buttons + hero select
         var main = CreateEmptyPanel(canvas, "Main Panel");
         AddButton(main, "NEW GAME", new Vector2(430, 130), menu.NewGame);
         AddButton(main, "UNLOCK FULL GAME", new Vector2(430, 10), menu.OpenUnlock);
         AddButton(main, "SETTINGS", new Vector2(430, -110), menu.OpenSettings);
         AddButton(main, "CREDITS", new Vector2(430, -230), menu.OpenCredits);
+
+        var heroName = CreateText(main, "Hero Name", roster.heroes[0].displayName, 64, Color.white, new Vector2(-310, -330), new Vector2(360, 90));
+        heroName.fontStyle = FontStyle.Bold;
+        AddOutline(heroName);
+        menu.heroNameText = heroName;
+        AddButton(main, "<", new Vector2(-560, -330), menu.PreviousHero, new Vector2(110, 90));
+        AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90));
+        CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 28, new Color(1, 1, 1, 0.7f), new Vector2(-310, -405), new Vector2(500, 50));
         menu.mainPanel = main.gameObject;
 
         // Unlock full game
@@ -166,9 +399,10 @@ public static class CoinDodgeSetup
         var credits = CreateBoxPanel(canvas, "Credits Panel", "CREDITS", menu);
         CreateText(credits, "Body",
             "Game Design & Development\n(your name)\n\n" +
-            "3D Monsters\nRPG Monster Duo PBR Polyart - Dungeon Mason\n\n" +
+            "Heroes: Battle Royale Duo Polyart PBR\n" +
+            "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n\n" +
             "Made with Unity 6\nAI assistant: Claude (Anthropic)",
-            30, Color.white, new Vector2(0, 10), new Vector2(700, 360));
+            28, Color.white, new Vector2(0, 10), new Vector2(720, 380));
         menu.creditsPanel = credits.gameObject;
 
         unlock.gameObject.SetActive(false);
@@ -176,28 +410,33 @@ public static class CoinDodgeSetup
         credits.gameObject.SetActive(false);
 
         EditorSceneManager.SaveScene(scene, MenuScene);
-
-        EditorBuildSettings.scenes = new[]
-        {
-            new EditorBuildSettingsScene(MenuScene, true),
-            new EditorBuildSettingsScene(GameScene, true),
-        };
-
-        EditorUtility.DisplayDialog("CoinDodge", "Main menu built and saved:\n" + MenuScene + "\n\nBuild order: MainMenu -> SampleScene", "OK");
     }
 
     // ------------------------------------------------------------------ helpers
 
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        AssetDatabase.CreateFolder(Path.GetDirectoryName(path).Replace('\\', '/'), Path.GetFileName(path));
+    }
+
+    static GameObject SavePrefab(GameObject root, string path)
+    {
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+        Object.DestroyImmediate(root);
+        return prefab;
+    }
+
     static Material GetOrCreateMaterial(string path, Color color)
     {
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (mat != null) return mat;
-        if (!AssetDatabase.IsValidFolder("Assets/Materials"))
-            AssetDatabase.CreateFolder("Assets", "Materials");
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        mat = new Material(shader);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
         mat.SetColor("_BaseColor", color);
-        AssetDatabase.CreateAsset(mat, path);
+        EditorUtility.SetDirty(mat);
         return mat;
     }
 
@@ -212,12 +451,40 @@ public static class CoinDodgeSetup
         };
     }
 
+    static Transform CreateCanvas(string name)
+    {
+        var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+        return go.transform;
+    }
+
     static void SetRect(RectTransform rt, Vector2 position, Vector2 size)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = position;
         rt.sizeDelta = size;
+    }
+
+    // Pins a text to a screen corner (anchor 0..1), e.g. (0,1) = top left.
+    static void Anchor(Text text, Vector2 corner, Vector2 offset, TextAnchor alignment)
+    {
+        var rt = text.rectTransform;
+        rt.anchorMin = rt.anchorMax = corner;
+        rt.pivot = corner;
+        rt.anchoredPosition = offset;
+        text.alignment = alignment;
+    }
+
+    static void AddOutline(Text text)
+    {
+        var outline = text.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0, 0, 0, 0.8f);
+        outline.effectDistance = new Vector2(3, -3);
     }
 
     static Text CreateText(Transform parent, string name, string content, int size, Color color, Vector2 position, Vector2 box)
