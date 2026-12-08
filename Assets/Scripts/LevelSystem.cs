@@ -61,9 +61,9 @@ public class LevelSystem : MonoBehaviour
 
         if (choosing)
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) Choose(0);
-            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) Choose(1);
-            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) Choose(2);
+            int key = GameInput.CardPressed;           // 1 / 2 / 3 keys
+            if (key >= 0) Choose(key);
+            else GameInput.KeepSelection(panel);       // gamepad: D-pad + A on the cards
         }
 
         if (levelText != null) levelText.text = "LV " + Level;
@@ -118,6 +118,9 @@ public class LevelSystem : MonoBehaviour
         Time.timeScale = 0f;
         panel.SetActive(true);
         SoundFX.Play(SoundFX.Sound.LevelUp, 0f);
+        GameInput.Rumble(0.15f, 0.35f, 0.15f);
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);   // gamepad starts on the first card
         Debug.Log("LEVEL UP! Level " + Level);
     }
 

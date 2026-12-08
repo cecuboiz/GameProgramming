@@ -60,11 +60,12 @@ public class PlayerController : MonoBehaviour
         if (look != null)
             look.SetVisible(!IsInvincible || Mathf.FloorToInt(Time.time / blinkInterval) % 2 == 0);
 
-        float h = Input.GetAxis("Horizontal");
-        float v = Input.GetAxis("Vertical");
-        bool moving = h != 0 || v != 0;
+        Vector2 input = GameInput.Move;          // WASD / arrows / left stick (#28)
+        float h = input.x;
+        float v = input.y;
+        bool moving = input.sqrMagnitude > 0.01f;
 
-        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        bool shift = GameInput.RunHeld;
         IsRunning = shift && moving && !exhausted && Stamina > 0;
         UpdateStamina();
 
@@ -149,6 +150,7 @@ public class PlayerController : MonoBehaviour
         SoundFX.Play(SoundFX.Sound.Hurt, 0f);
         DamageNumbers.Show(transform.position + Vector3.up * 1.6f, "-1 ♥", new Color(1f, 0.3f, 0.3f), 1.3f);
         Stage.Shake(0.4f);
+        GameInput.Rumble(0.5f, 0.85f, 0.25f);
         Debug.Log($"Ouch! Hearts left: {Hearts}");
     }
 
@@ -173,6 +175,7 @@ public class PlayerController : MonoBehaviour
         SoundFX.Play(SoundFX.Sound.PlayerDie, 0f);
         MusicPlayer.FadeTo(0.25f);
         Stage.Shake(0.75f);
+        GameInput.Rumble(0.9f, 1f, 0.6f);
         Invoke(nameof(GameOver), gameOverDelay);
     }
 

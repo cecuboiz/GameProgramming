@@ -91,8 +91,9 @@ public class GameOverScreen : MonoBehaviour
             newBestText.transform.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 7f));
 
         if (age < 0.5f) return;   // don't skip the screen by accident
-        if (Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) Retry();
-        if (Input.GetKeyDown(KeyCode.Escape)) MainMenu();
+        GameInput.KeepSelection(panel);           // gamepad: A on RETRY / MAIN MENU
+        if (GameInput.RetryPressed) Retry();      // R / Enter / Space
+        if (GameInput.BackPressed) MainMenu();    // Esc / B
     }
 
     public void Retry()

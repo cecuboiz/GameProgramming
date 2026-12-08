@@ -73,6 +73,7 @@ public class Boss : MonoBehaviour
             if (look != null) look.PlayAction(arriveState, 1.2f);
             SoundFX.Play(SoundFX.Sound.BossRoar, 0f);
             Stage.Shake(0.35f);
+            GameInput.Rumble(0.6f, 0.3f, 0.6f);
             nextAction = Time.time + 2f;
         }
         if (!arrived) return;
@@ -113,6 +114,7 @@ public class Boss : MonoBehaviour
         if (look != null) look.moveState = chargeMoveState;
         SoundFX.Play(SoundFX.Sound.BossRoar, 0.1f);
         Stage.Shake(0.25f);
+        GameInput.Rumble(0.4f, 0.2f, 0.35f);
     }
 
     void EndCharge()
@@ -131,6 +133,7 @@ public class Boss : MonoBehaviour
         Stage stage = Stage.Instance;
         if (stage != null && player != null && !player.IsDead) stage.Scrolling = true;
         Stage.Shake(0.9f);
+        GameInput.Rumble(0.8f, 0.8f, 0.5f);
         DamageNumbers.Show(transform.position + Vector3.up * 3f, "BOSS DEFEATED!", new Color(1f, 0.85f, 0.2f), 1.8f);
         Debug.Log($"Boss {Number} defeated!");
     }

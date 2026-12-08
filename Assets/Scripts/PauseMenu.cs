@@ -34,7 +34,10 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (!Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.P)) return;
+        if (paused) GameInput.KeepSelection(panel);   // gamepad: D-pad + A on the buttons
+
+        bool toggle = GameInput.PausePressed || (paused && GameInput.BackPressed);   // Esc / P / Start, B closes
+        if (!toggle) return;
         if (paused) Resume();
         else if (CanPause()) Pause();
     }
@@ -52,6 +55,7 @@ public class PauseMenu : MonoBehaviour
         paused = true;
         Time.timeScale = 0f;
         panel.SetActive(true);
+        GameInput.StopRumble();
         MusicPlayer.FadeTo(musicWhilePaused);
         SoundFX.Play(SoundFX.Sound.Click, 0f);
     }

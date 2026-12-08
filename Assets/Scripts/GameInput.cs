@@ -1,0 +1,170 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+// All game controls in one place, using the new Input System (#28).
+// Every action works with keyboard + mouse AND a gamepad (Xbox / PlayStation):
+//   Move   WASD / arrows        | left stick
+//   Aim    mouse                | right stick (aiming also shoots: twin-stick)
+//   Fire   left click           | RT / R2 (without the right stick: auto-aim)
+//   Run    Shift                | LB / L1 or left stick press
+//   Pause  Esc / P              | Start / Options
+// It also remembers which device was used last (for on-screen hints),
+// shakes the gamepad (rumble) and hides the mouse cursor while playing.
+public static class GameInput
+{
+    public enum Device { KeyboardMouse, Gamepad }
+    public static Device Current { get; private set; } = Device.KeyboardMouse;
+
+    static InputAction move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero;
+    static float rumbleUntil;
+    static int hideCursorFrame = -1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Init()
+    {
+        if (move == null) CreateActions();
+        var driver = new GameObject("Game Input");
+        Object.DontDestroyOnLoad(driver);
+        driver.hideFlags = HideFlags.HideInHierarchy;
+        driver.AddComponent<Driver>();
+    }
+
+    static void CreateActions()
+    {
+        move = new InputAction("Move", InputActionType.Value);
+        move.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+        move.AddCompositeBinding("2DVector")
+            .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
+            .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+        move.AddBinding("<Gamepad>/leftStick");
+
+        aim = new InputAction("Aim", InputActionType.Value, "<Gamepad>/rightStick");
+        fire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
+        run = Button("Run", "<Keyboard>/leftShift", "<Keyboard>/rightShift", "<Gamepad>/leftShoulder", "<Gamepad>/leftStickPress");
+        pause = Button("Pause", "<Keyboard>/escape", "<Keyboard>/p", "<Gamepad>/start");
+        back = Button("Back", "<Keyboard>/escape", "<Gamepad>/buttonEast");
+        retry = Button("Retry", "<Keyboard>/r", "<Keyboard>/enter", "<Keyboard>/space");
+        card1 = Button("Card1", "<Keyboard>/1", "<Keyboard>/numpad1");
+        card2 = Button("Card2", "<Keyboard>/2", "<Keyboard>/numpad2");
+        card3 = Button("Card3", "<Keyboard>/3", "<Keyboard>/numpad3");
+        prevHero = Button("PrevHero", "<Keyboard>/leftArrow", "<Gamepad>/leftShoulder");
+        nextHero = Button("NextHero", "<Keyboard>/rightArrow", "<Gamepad>/rightShoulder");
+
+        foreach (var a in new[] { move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero })
+            a.Enable();
+    }
+
+    static InputAction Button(string name, params string[] paths)
+    {
+        var action = new InputAction(name, InputActionType.Button);
+        foreach (string p in paths) action.AddBinding(p);
+        return action;
+    }
+
+    // ----- What the game scripts read -----
+
+    public static Vector2 Move { get { return move.ReadValue<Vector2>(); } }
+    public static Vector2 AimStick { get { return aim.ReadValue<Vector2>(); } }
+    public static bool FireHeld { get { return fire.IsPressed(); } }
+    public static bool RunHeld { get { return run.IsPressed(); } }
+    public static bool PausePressed { get { return pause.WasPressedThisFrame(); } }
+    public static bool BackPressed { get { return back.WasPressedThisFrame(); } }
+    public static bool RetryPressed { get { return retry.WasPressedThisFrame(); } }
+    public static bool PrevHeroPressed { get { return prevHero.WasPressedThisFrame(); } }
+    public static bool NextHeroPressed { get { return nextHero.WasPressedThisFrame(); } }
+
+    // 0 / 1 / 2 when a card key was pressed this frame, otherwise -1.
+    public static int CardPressed
+    {
+        get
+        {
+            if (card1.WasPressedThisFrame()) return 0;
+            if (card2.WasPressedThisFrame()) return 1;
+            if (card3.WasPressedThisFrame()) return 2;
+            return -1;
+        }
+    }
+
+    public static Vector2 MousePosition
+    {
+        get { return Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width / 2f, Screen.height / 2f); }
+    }
+
+    // Text for the device in use, e.g. Prompt("ESC = resume", "START = resume").
+    public static string Prompt(string keyboardMouse, string gamepad)
+    {
+        return Current == Device.Gamepad ? gamepad : keyboardMouse;
+    }
+
+    // Gamepad vibration (does nothing on keyboard).
+    public static void Rumble(float low, float high, float duration)
+    {
+        Gamepad pad = Gamepad.current;
+        if (pad == null || Current != Device.Gamepad) return;
+        pad.SetMotorSpeeds(low, high);
+        rumbleUntil = Mathf.Max(rumbleUntil, Time.unscaledTime + duration);
+    }
+
+    public static void StopRumble()
+    {
+        if (Gamepad.current != null) Gamepad.current.ResetHaptics();
+        rumbleUntil = 0f;
+    }
+
+    // Called every frame while actually playing: the colored aim reticle replaces the cursor.
+    public static void HideCursorThisFrame()
+    {
+        hideCursorFrame = Time.frameCount;
+    }
+
+    // Gamepad menus: make sure some button inside root is selected (D-pad / A works then).
+    public static void KeepSelection(GameObject root)
+    {
+        if (Current != Device.Gamepad || root == null || EventSystem.current == null) return;
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        if (selected != null && selected.activeInHierarchy && selected.transform.IsChildOf(root.transform)) return;
+
+        foreach (Selectable s in root.GetComponentsInChildren<Selectable>())
+        {
+            if (!s.interactable || s.navigation.mode == Navigation.Mode.None) continue;
+            EventSystem.current.SetSelectedGameObject(s.gameObject);
+            return;
+        }
+    }
+
+    // ----- Runs every frame (survives scene loads) -----
+
+    class Driver : MonoBehaviour
+    {
+        void Update()
+        {
+            Gamepad pad = Gamepad.current;
+            if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.1f || pad.rightStick.ReadValue().sqrMagnitude > 0.1f
+                || pad.dpad.ReadValue().sqrMagnitude > 0.1f || pad.rightTrigger.isPressed || pad.leftShoulder.isPressed
+                || pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.startButton.isPressed))
+                Current = Device.Gamepad;
+
+            Mouse mouse = Mouse.current;
+            Keyboard keyboard = Keyboard.current;
+            if ((mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 4f || mouse.leftButton.wasPressedThisFrame))
+                || (keyboard != null && keyboard.anyKey.wasPressedThisFrame))
+                Current = Device.KeyboardMouse;
+
+            if (rumbleUntil > 0f && Time.unscaledTime >= rumbleUntil) StopRumble();
+        }
+
+        void LateUpdate()
+        {
+            Cursor.visible = Current == Device.KeyboardMouse && hideCursorFrame != Time.frameCount;
+        }
+
+        void OnDisable()
+        {
+            StopRumble();
+            Cursor.visible = true;
+        }
+    }
+}

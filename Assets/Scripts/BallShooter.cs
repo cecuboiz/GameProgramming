@@ -32,7 +32,16 @@ public class BallShooter : MonoBehaviour
     {
         cam = Camera.main;
         EquipCurrentWeapon();
+        reticle = AimReticle.Create(Effects.Instance != null ? Effects.Instance.flashMaterial : null);
+        reticle.Hide();
     }
+
+    [Header("Aiming (#28)")]
+    public float stickAimDistance = 4.5f;   // where the reticle sits when aiming with a stick
+    public float autoAimRange = 14f;        // gamepad RT without the right stick: aim at the nearest monster
+
+    AimReticle reticle;
+    Vector3 lastAim = Vector3.forward;
 
     WeaponRoster.Weapon CurrentWeapon
     {
@@ -50,22 +59,101 @@ public class BallShooter : MonoBehaviour
     void Update()
     {
         PlayerController player = PlayerController.Instance;
-        if (player != null && player.IsDead) return;
-        if (Time.timeScale == 0f || LevelSystem.IsChoosing) return;   // paused / picking a card
-
-        if (Input.GetMouseButton(0) && Time.time >= nextFireTime)
+        if (player != null && player.IsDead)
         {
-            Vector3 dir;
-            if (TryGetAimDirection(out dir))
+            if (reticle != null) reticle.Hide();
+            return;
+        }
+        if (Time.timeScale == 0f || LevelSystem.IsChoosing) return;   // paused / picking a card
+        GameInput.HideCursorThisFrame();                             // the reticle is the cursor now
+
+        bool wantFire;
+        Vector3 dir;
+        Vector3 aimPoint;
+        bool hasAim = GameInput.Current == GameInput.Device.Gamepad
+            ? GamepadAim(out dir, out aimPoint, out wantFire)
+            : MouseAim(out dir, out aimPoint, out wantFire);
+
+        if (reticle != null)
+        {
+            if (hasAim || GameInput.Current == GameInput.Device.Gamepad) reticle.Show(aimPoint, NextBallColor(), wantFire);
+            else reticle.Hide();
+        }
+
+        if (hasAim && wantFire && Time.time >= nextFireTime)
+        {
+            lastAim = dir;
+            CharacterModel look = GetComponent<CharacterModel>();
+            if (look != null) look.FaceDirection(dir);
+            FireVolley(dir);
+            if (reticle != null) reticle.Kick();
+
+            WeaponRoster.Weapon w = CurrentWeapon;
+            float gunRate = w != null ? w.fireIntervalMultiplier : 1f;
+            nextFireTime = Time.time + fireRate * gunRate * Upgrades.FireIntervalMultiplier;
+            if (gunRate >= 2f) GameInput.Rumble(0.25f, 0.45f, 0.08f);   // heavy guns kick
+        }
+    }
+
+    bool MouseAim(out Vector3 dir, out Vector3 aimPoint, out bool wantFire)
+    {
+        wantFire = GameInput.FireHeld;
+        return TryGetAimDirection(out dir, out aimPoint);
+    }
+
+    // Twin-stick: the right stick aims AND shoots. RT alone shoots at the nearest monster.
+    bool GamepadAim(out Vector3 dir, out Vector3 aimPoint, out bool wantFire)
+    {
+        Vector2 stick = GameInput.AimStick;
+        dir = lastAim;
+        wantFire = false;
+
+        if (stick.sqrMagnitude > 0.2f)
+        {
+            dir = new Vector3(stick.x, 0f, stick.y).normalized;
+            wantFire = true;
+            aimPoint = transform.position + dir * stickAimDistance;
+            return true;
+        }
+
+        if (GameInput.FireHeld)
+        {
+            wantFire = true;
+            Monster target = NearestMonster();
+            if (target != null)
             {
-                CharacterModel look = GetComponent<CharacterModel>();
-                if (look != null) look.FaceDirection(dir);
-                FireVolley(dir);
-                WeaponRoster.Weapon w = CurrentWeapon;
-                float gunRate = w != null ? w.fireIntervalMultiplier : 1f;
-                nextFireTime = Time.time + fireRate * gunRate * Upgrades.FireIntervalMultiplier;
+                aimPoint = target.transform.position;
+                Vector3 to = aimPoint - transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f) dir = to.normalized;
+                return true;
             }
         }
+        aimPoint = transform.position + dir * stickAimDistance;
+        return wantFire;
+    }
+
+    Monster NearestMonster()
+    {
+        Monster best = null;
+        float bestDistance = autoAimRange * autoAimRange;
+        Stage stage = Stage.Instance;
+        foreach (Monster m in FindObjectsByType<Monster>())
+        {
+            if (m.IsDead) continue;
+            if (stage != null && m.transform.position.z > stage.ScrollZ + 16f) continue;   // not on screen yet
+            float d = (m.transform.position - transform.position).sqrMagnitude;
+            if (d < bestDistance) { bestDistance = d; best = m; }
+        }
+        return best;
+    }
+
+    // Color of the ball that will be fired next (the reticle shows it).
+    Color NextBallColor()
+    {
+        var owned = BallElements.Owned();
+        BallElement next = owned.Count > 0 ? owned[nextElement % owned.Count] : BallElement.Normal;
+        return BallElements.BallColor(next, ballColor);
     }
 
     // One ball, or a fan of balls (scatter gun pellets + Multi Shot upgrade).
@@ -90,14 +178,15 @@ public class BallShooter : MonoBehaviour
     }
 
     // Ray from the camera through the mouse, hitting the flat plane at the player's height.
-    bool TryGetAimDirection(out Vector3 dir)
+    bool TryGetAimDirection(out Vector3 dir, out Vector3 target)
     {
         dir = Vector3.zero;
-        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        target = transform.position;
+        Ray ray = cam.ScreenPointToRay(GameInput.MousePosition);
         Plane plane = new Plane(Vector3.up, transform.position);
         if (!plane.Raycast(ray, out float distance)) return false;
 
-        Vector3 target = ray.GetPoint(distance);
+        target = ray.GetPoint(distance);
         dir = target - transform.position;
         dir.y = 0;
         if (dir.sqrMagnitude < 0.01f) return false;

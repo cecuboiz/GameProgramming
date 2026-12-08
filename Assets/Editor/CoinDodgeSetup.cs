@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -597,7 +598,13 @@ public static class CoinDodgeSetup
         BuildBossUi(canvas);
         BuildPauseUi(canvas);
         BuildGameOverUi(canvas);
-        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));   // card buttons need it
+        CreateEventSystem();   // card / menu buttons need it
+
+        // Controls hint at the start of a run (fades out)
+        var controls = CreateText(canvas, "Controls Hint", "", 30, new Color(1f, 1f, 1f, 0.9f), Vector2.zero, new Vector2(1100, 50));
+        Anchor(controls, new Vector2(1, 1), new Vector2(-40, -115), TextAnchor.UpperRight);   // under the distance
+        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  ESC pause",
+                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  RT auto-aim  ·  START pause", 10f);
 
         EditorSceneManager.SaveScene(scene, GameScene);
     }
@@ -666,7 +673,8 @@ public static class CoinDodgeSetup
         slider.minValue = 0; slider.maxValue = 1; slider.value = 1;
         pause.volumeSlider = slider;   // listener is added by PauseMenu at runtime
 
-        CreateText(box, "Keys", "ESC = resume", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -330), new Vector2(600, 50));
+        AddPrompt(CreateText(box, "Keys", "ESC = resume", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -330), new Vector2(600, 50)),
+                  "ESC = resume", "START / B = resume");
         panel.gameObject.SetActive(false);
     }
 
@@ -705,12 +713,30 @@ public static class CoinDodgeSetup
 
         AddButton(box, "RETRY", new Vector2(-215, -265), screen.Retry, new Vector2(390, 95));
         AddButton(box, "MAIN MENU", new Vector2(215, -265), screen.MainMenu, new Vector2(390, 95));
-        CreateText(box, "Keys", "R = retry     ESC = main menu", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -360), new Vector2(800, 50));
+        AddPrompt(CreateText(box, "Keys", "R = retry     ESC = main menu", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -360), new Vector2(800, 50)),
+                  "R = retry     ESC = main menu", "A = select     B = main menu");
 
         panel.gameObject.SetActive(false);
     }
 
     // XP bar + "LV n" at the bottom, and the hidden LEVEL UP panel with 3 card buttons.
+    // UI input through the new Input System: mouse, keyboard and gamepad (#28).
+    static void CreateEventSystem()
+    {
+        var go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        go.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+    }
+
+    // Makes a text switch between a keyboard and a gamepad hint (#28).
+    static void AddPrompt(Text text, string keyboardMouse, string gamepad, float hideAfter = 0f)
+    {
+        var prompt = text.gameObject.AddComponent<InputPrompt>();
+        prompt.keyboardMouse = keyboardMouse;
+        prompt.gamepad = gamepad;
+        prompt.hideAfter = hideAfter;
+        text.text = keyboardMouse;
+    }
+
     static Image CreateIcon(Transform parent, string name, Vector2 position, float size)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -780,7 +806,8 @@ public static class CoinDodgeSetup
         level.panel = panel.gameObject;
 
         CreateText(panel, "Header", "LEVEL UP!", 110, TitleColor, new Vector2(0, 400), new Vector2(1200, 150));
-        CreateText(panel, "Hint", "Choose an upgrade  (click or press 1 / 2 / 3)", 38, Color.white, new Vector2(0, 310), new Vector2(1400, 70));
+        AddPrompt(CreateText(panel, "Hint", "Choose an upgrade  (click or press 1 / 2 / 3)", 38, Color.white, new Vector2(0, 310), new Vector2(1400, 70)),
+                  "Choose an upgrade  (click or press 1 / 2 / 3)", "Choose an upgrade  (D-pad + A)");
 
         level.cardButtons = new Button[3];
         level.cardTitles = new Text[3];
@@ -801,7 +828,8 @@ public static class CoinDodgeSetup
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
             level.cardDescriptions[i] = desc;
             level.cardLevels[i] = CreateText(card, "Level", "NEW!", 36, new Color(0.5f, 1f, 0.6f), new Vector2(0, -165), new Vector2(380, 70));
-            CreateText(card, "Key", "[" + (i + 1) + "]", 30, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -232), new Vector2(200, 60));
+            AddPrompt(CreateText(card, "Key", "[" + (i + 1) + "]", 30, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -232), new Vector2(200, 60)),
+                      "[" + (i + 1) + "]", "");
         }
 
         panel.gameObject.SetActive(false);
@@ -853,7 +881,7 @@ public static class CoinDodgeSetup
             models[i] = go;
         }
 
-        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        CreateEventSystem();
         new GameObject("Sound FX").AddComponent<SoundFX>();
         new GameObject("Music").AddComponent<MusicPlayer>().track = MusicPlayer.Track.Menu;
         var canvas = CreateCanvas("Canvas");
@@ -878,9 +906,12 @@ public static class CoinDodgeSetup
         heroName.fontStyle = FontStyle.Bold;
         AddOutline(heroName);
         menu.heroNameText = heroName;
-        AddButton(main, "<", new Vector2(-560, -330), menu.PreviousHero, new Vector2(110, 90));
-        AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90));
-        CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 32, new Color(1f, 0.95f, 0.8f), new Vector2(-310, -410), new Vector2(500, 50));
+        // < > are for the mouse; keyboard / gamepad use ← → / LB RB (not part of D-pad navigation)
+        foreach (var arrow in new[] { AddButton(main, "<", new Vector2(-560, -330), menu.PreviousHero, new Vector2(110, 90)),
+                                      AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90)) })
+            arrow.navigation = new Navigation { mode = Navigation.Mode.None };
+        AddPrompt(CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 32, new Color(1f, 0.95f, 0.8f), new Vector2(-310, -410), new Vector2(700, 50)),
+                  "CHOOSE YOUR HERO  ( ← → )", "CHOOSE YOUR HERO  ( LB / RB )");
         menu.mainPanel = main.gameObject;
         menu.bestText = CreateText(main, "Best", "", 40, TitleColor, new Vector2(430, -345), new Vector2(600, 60));
 
@@ -1073,7 +1104,7 @@ public static class CoinDodgeSetup
         var colors = button.colors;
         colors.normalColor = ButtonNormal;
         colors.highlightedColor = ButtonHighlight;
-        colors.selectedColor = ButtonNormal;
+        colors.selectedColor = Color.Lerp(ButtonNormal, ButtonHighlight, 0.65f);   // gamepad selection is visible
         colors.pressedColor = ButtonPressed;
         colors.fadeDuration = 0.08f;
         button.colors = colors;

@@ -70,14 +70,18 @@ public class MainMenu : MonoBehaviour
             showcaseRoot.rotation = baseRotation * Quaternion.Euler(0, angle, 0);
         }
 
-        if (Input.GetKeyDown(KeyCode.Escape) && !mainPanel.activeSelf)
+        if (GameInput.BackPressed && !mainPanel.activeSelf)   // Esc / B
             ShowMain();
 
         if (mainPanel.activeSelf && !starting)
         {
-            if (Input.GetKeyDown(KeyCode.LeftArrow)) PreviousHero();
-            if (Input.GetKeyDown(KeyCode.RightArrow)) NextHero();
+            if (GameInput.PrevHeroPressed) PreviousHero();     // ← / LB
+            if (GameInput.NextHeroPressed) NextHero();         // → / RB
         }
+
+        // Gamepad: keep a button selected in the open panel (D-pad + A).
+        foreach (GameObject panel in new[] { mainPanel, unlockPanel, settingsPanel, creditsPanel })
+            if (panel != null && panel.activeSelf) GameInput.KeepSelection(panel);
     }
 
     // ----- Hero select -----
