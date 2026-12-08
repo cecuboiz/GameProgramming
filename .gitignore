@@ -9,6 +9,11 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
+# Asset Store packs (Standard Unity Asset Store EULA: don't redistribute in a
+# public repo). Import them from the Asset Store, see README.
+/[Aa]ssets/RPG Monster DUO PBR Polyart/
+/[Aa]ssets/RPG Monster DUO PBR Polyart.meta
+
 # IDE / project files
 .vs/
 .vscode/

@@ -16,5 +16,8 @@ public class EnemyFollow : MonoBehaviour
     {
         push.y = 0;
         transform.position = Arena.Clamp(transform.position + push, 0.5f);
+
+        CharacterModel look = GetComponent<CharacterModel>();
+        if (look != null) look.PlayHit();
     }
 }

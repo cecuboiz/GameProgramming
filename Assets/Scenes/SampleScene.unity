@@ -782,6 +782,7 @@ GameObject:
   - component: {fileID: 512250144}
   - component: {fileID: 512250143}
   - component: {fileID: 512250148}
+  - component: {fileID: 512250149}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -941,6 +942,27 @@ MonoBehaviour:
   ballSpeed: 15
   fireRate: 0.25
   ballSize: 0.4
+  ballColor: {r: 1, g: 0.85, b: 0.1, a: 1}
+--- !u!114 &512250149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512250141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d53b28dd2144aa9ba89a3807a890e37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterModel
+  modelPrefab: {fileID: 6753617674297473082, guid: 24a0663f813d4beb91fc0c6b1e8fef36, type: 3}
+  modelScale: 1
+  modelOffset: {x: 0, y: -0.5, z: 0}
+  turnSpeed: 12
+  idleState: IdleBattle
+  moveState: WalkFWD
+  hitState: GetHit
+  hitDuration: 0.4
 --- !u!1 &701720459
 GameObject:
   m_ObjectHideFlags: 0
@@ -1131,6 +1153,7 @@ GameObject:
   - component: {fileID: 869270241}
   - component: {fileID: 869270240}
   - component: {fileID: 869270239}
+  - component: {fileID: 869270244}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -1245,6 +1268,26 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &869270244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 869270238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d53b28dd2144aa9ba89a3807a890e37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterModel
+  modelPrefab: {fileID: 7153141402127884706, guid: a4ec793513574cd49719c4055b630e2b, type: 3}
+  modelScale: 1
+  modelOffset: {x: 0, y: -0.5, z: 0}
+  turnSpeed: 12
+  idleState: IdleBattle
+  moveState: WalkFWD
+  hitState: GetHit
+  hitDuration: 0.4
 --- !u!1 &887666811
 GameObject:
   m_ObjectHideFlags: 0

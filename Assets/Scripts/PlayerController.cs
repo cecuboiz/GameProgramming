@@ -71,6 +71,8 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Game Over");
             ScoreManager.ResetScore();
+            CharacterModel look = GetComponent<CharacterModel>();
+            if (look != null) look.PlayHit();
             transform.position = new Vector3(0, 0.5f, 0);
         }
     }
