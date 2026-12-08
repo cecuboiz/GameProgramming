@@ -1,9 +1,17 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
-// Player cube: moves with WASD, picks up coins, gets hit by the enemy.
+// Player hero: moves with WASD inside the scrolling view, collects coins,
+// dies when a monster touches it.
 public class PlayerController : MonoBehaviour
 {
-    public float speed = 0.1f; // distance per frame
+    public static PlayerController Instance { get; private set; }
+
+    public HeroRoster roster;             // which hero model to use (chosen on the main menu)
+    public float speed = 0.1f;            // distance per frame
+    public float backLimit = -3f;         // how far behind / ahead of the scroll point we may go
+    public float frontLimit = 8f;
+    public float restartDelay = 2.5f;
 
     [Header("Run (Shift)")]
     public float runMultiplier = 2f;      // run speed = speed * runMultiplier
@@ -13,16 +21,30 @@ public class PlayerController : MonoBehaviour
 
     public float Stamina { get; private set; }
     public bool IsRunning { get; private set; }
+    public bool IsDead { get; private set; }
     bool exhausted;
+    float lastScrollZ;
+    CharacterModel look;
+
+    void Awake()
+    {
+        Instance = this;
+        look = GetComponent<CharacterModel>();
+        if (roster != null && look != null && roster.heroes.Length > 0)
+            look.Configure(roster.Selected);
+    }
 
     void Start()
     {
         Stamina = maxStamina;
-        ScoreManager.StartRound(FindObjectsByType<Coin>().Length);
+        ScoreManager.StartRound(0);
+        lastScrollZ = Stage.Instance != null ? Stage.Instance.ScrollZ : 0f;
     }
 
     void Update()
     {
+        if (IsDead) return;
+
         float h = Input.GetAxis("Horizontal");
         float v = Input.GetAxis("Vertical");
         bool moving = h != 0 || v != 0;
@@ -33,7 +55,18 @@ public class PlayerController : MonoBehaviour
 
         float currentSpeed = IsRunning ? speed * runMultiplier : speed;
         transform.Translate(h * currentSpeed, 0, v * currentSpeed);
-        transform.position = Arena.Clamp(transform.position, 0.5f); // stay inside the walls
+
+        // Ride along with the scrolling track and stay inside the view.
+        Stage stage = Stage.Instance;
+        if (stage != null)
+        {
+            Vector3 p = transform.position;
+            p.z += stage.ScrollZ - lastScrollZ;
+            lastScrollZ = stage.ScrollZ;
+            p.x = stage.ClampX(p.x, 0.5f);
+            p.z = Mathf.Clamp(p.z, stage.ScrollZ + backLimit, stage.ScrollZ + frontLimit);
+            transform.position = p;
+        }
     }
 
     void UpdateStamina()
@@ -60,20 +93,34 @@ public class PlayerController : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
+        if (IsDead) return;
+
         Coin coin = other.GetComponent<Coin>();
         if (coin != null)
         {
             ScoreManager.AddCoin(coin.value);
             Destroy(other.gameObject);
+            return;
         }
 
-        if (other.GetComponent<EnemyFollow>() != null)
-        {
-            Debug.Log("Game Over");
-            ScoreManager.ResetScore();
-            CharacterModel look = GetComponent<CharacterModel>();
-            if (look != null) look.PlayHit();
-            transform.position = new Vector3(0, 0.5f, 0);
-        }
+        Monster monster = other.GetComponent<Monster>();
+        if (monster != null && !monster.IsDead)
+            Die();
+    }
+
+    void Die()
+    {
+        IsDead = true;
+        Stage stage = Stage.Instance;
+        int distance = stage != null ? Mathf.FloorToInt(stage.ScrollZ) : 0;
+        Debug.Log($"Game Over  (coins {ScoreManager.Score}, distance {distance} m)");
+        if (stage != null) stage.Scrolling = false;
+        if (look != null) look.PlayDie();
+        Invoke(nameof(Restart), restartDelay);
+    }
+
+    void Restart()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }

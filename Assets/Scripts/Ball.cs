@@ -1,12 +1,13 @@
 using UnityEngine;
 
-// A shot ball: bounces off the arena walls and off enemies (knocking them back).
-// It disappears after too many bounces or after its life time.
+// A shot ball: bounces off the side walls and off monsters (damaging them).
+// It disappears after too many bounces, after its life time, or far outside the view.
 public class Ball : MonoBehaviour
 {
     public float lifeTime = 5f;
     public int maxBounces = 5;
-    public float knockback = 2f;
+    public int damage = 1;
+    public float knockback = 0.6f;
 
     Vector3 direction;
     float speed;
@@ -25,40 +26,45 @@ public class Ball : MonoBehaviour
     {
         transform.position += direction * speed * Time.deltaTime;
         BounceOffWalls();
+
+        Stage stage = Stage.Instance;
+        if (stage != null)
+        {
+            float z = transform.position.z;
+            if (z > stage.ScrollZ + 40f || z < stage.ScrollZ - 12f)
+                Destroy(gameObject);
+        }
     }
 
     void BounceOffWalls()
     {
-        Vector3 p = transform.position;
-        float limit = Arena.HalfSize - radius;
+        Stage stage = Stage.Instance;
+        if (stage == null) return;
 
+        Vector3 p = transform.position;
+        float limit = stage.halfWidth - radius;
         if (Mathf.Abs(p.x) > limit)
         {
             direction.x = -direction.x;
             p.x = Mathf.Sign(p.x) * limit;
+            transform.position = p;
             Bounced();
         }
-        if (Mathf.Abs(p.z) > limit)
-        {
-            direction.z = -direction.z;
-            p.z = Mathf.Sign(p.z) * limit;
-            Bounced();
-        }
-        transform.position = p;
     }
 
     void OnTriggerEnter(Collider other)
     {
-        EnemyFollow enemy = other.GetComponent<EnemyFollow>();
-        if (enemy == null) return;
+        Monster monster = other.GetComponent<Monster>();
+        if (monster == null || monster.IsDead) return;
 
-        enemy.Knockback(direction * knockback);
+        monster.TakeHit(damage, direction * knockback);
 
-        // Bounce away from the side of the enemy that was hit.
+        // Bounce away from the side of the monster that was hit.
         Vector3 normal = transform.position - other.ClosestPoint(transform.position);
         if (normal.sqrMagnitude < 0.0001f)
             normal = transform.position - other.transform.position;
         normal.y = 0;
+        if (normal.sqrMagnitude < 0.0001f) normal = -direction;
         direction = Vector3.Reflect(direction, normal.normalized);
         direction.y = 0;
         direction.Normalize();

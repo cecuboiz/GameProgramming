@@ -18,11 +18,16 @@ public class BallShooter : MonoBehaviour
 
     void Update()
     {
+        PlayerController player = PlayerController.Instance;
+        if (player != null && player.IsDead) return;
+
         if (Input.GetMouseButton(0) && Time.time >= nextFireTime)
         {
             Vector3 dir;
             if (TryGetAimDirection(out dir))
             {
+                CharacterModel look = GetComponent<CharacterModel>();
+                if (look != null) look.FaceDirection(dir);
                 Fire(dir);
                 nextFireTime = Time.time + fireRate;
             }
