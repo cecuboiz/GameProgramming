@@ -122,4 +122,5 @@ MonoBehaviour:
   speed: 1.3
   homing: 0.5
   coinPrefab: {fileID: 204361614105134383, guid: bbf9ec42f8b80c14aaec4be707af3cb1, type: 3}
+  deathEffect: {fileID: 5761620283601529166, guid: 7a0cfd11ce7687148a52b3ca9126025f, type: 3}
   despawnBehind: 12
