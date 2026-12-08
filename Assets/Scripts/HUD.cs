@@ -1,13 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// On-screen info: coins + hearts (top left), distance (top right), GAME OVER (center).
+// On-screen info: coins + hearts (top left), distance (top right).
+// The GAME OVER screen is its own script (GameOverScreen).
 public class HUD : MonoBehaviour
 {
     public Text coinsText;
     public Text heartsText;
     public Text distanceText;
-    public Text gameOverText;
 
     const string FullHeart = "<color=#FF4D4D>♥</color>";
     const string EmptyHeart = "<color=#3A3A44>♥</color>";
@@ -31,8 +31,5 @@ public class HUD : MonoBehaviour
                 sb.Append(i < player.Hearts ? FullHeart : EmptyHeart).Append(' ');
             heartsText.text = sb.ToString();
         }
-
-        if (gameOverText != null)
-            gameOverText.gameObject.SetActive(player != null && player.IsDead);
     }
 }

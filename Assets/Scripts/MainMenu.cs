@@ -24,6 +24,7 @@ public class MainMenu : MonoBehaviour
     public Transform showcaseRoot;          // turns slowly left and right
     public GameObject[] showcaseModels;     // same order as roster.heroes
     public Text heroNameText;
+    public Text bestText;                   // "BEST  523 m" (from the Game Over screen)
     public float swayAngle = 15f;
     public float swaySpeed = 0.8f;
     public float startGameDelay = 1.5f;
@@ -49,6 +50,13 @@ public class MainMenu : MonoBehaviour
             if (a != null) a.applyRootMotion = false;
         }
 
+        if (bestText != null)
+        {
+            int best = PlayerPrefs.GetInt(GameOverScreen.BestDistanceKey, 0);
+            bestText.text = best > 0 ? "BEST   " + best + " m" : "";
+        }
+
+        Time.timeScale = 1f;
         if (showcaseRoot != null) baseRotation = showcaseRoot.rotation;
         SelectHero(HeroRoster.SelectedIndex);
         ShowOnly(mainPanel); // no click sound on start

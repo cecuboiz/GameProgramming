@@ -452,16 +452,47 @@ public static class CoinDodgeSetup
         hud.heartsText.supportRichText = true;
         hud.distanceText = CreateText(canvas, "Distance", "0 m", 54, Color.white, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.distanceText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
-        hud.gameOverText = CreateText(canvas, "Game Over", "GAME OVER", 130, new Color(1f, 0.3f, 0.25f), new Vector2(0, 60), new Vector2(1200, 200));
-        hud.gameOverText.fontStyle = FontStyle.Bold;
-        AddOutline(hud.gameOverText);
-        hud.gameOverText.gameObject.SetActive(false);
         foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
 
         BuildLevelUi(canvas);
+        BuildGameOverUi(canvas);
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));   // card buttons need it
 
         EditorSceneManager.SaveScene(scene, GameScene);
+    }
+
+    // Hidden GAME OVER screen: dark overlay, a box with stats, best distance and 2 buttons.
+    static void BuildGameOverUi(Transform canvas)
+    {
+        var screen = canvas.gameObject.AddComponent<GameOverScreen>();
+        screen.menuSceneName = Path.GetFileNameWithoutExtension(MenuScene);
+
+        var panel = CreateEmptyPanel(canvas, "Game Over Panel");
+        panel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.01f, 0.02f, 0.72f);
+        panel.gameObject.AddComponent<CanvasGroup>();
+        screen.panel = panel.gameObject;
+
+        var boxGo = new GameObject("Box", typeof(RectTransform), typeof(Image));
+        boxGo.transform.SetParent(panel, false);
+        SetRect(boxGo.GetComponent<RectTransform>(), new Vector2(0, -20), new Vector2(940, 820));
+        var boxImage = boxGo.GetComponent<Image>();
+        boxImage.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        boxImage.type = Image.Type.Sliced;
+        boxImage.color = PanelColor;
+        var box = boxGo.transform;
+
+        CreateText(box, "Title", "GAME OVER", 120, new Color(1f, 0.3f, 0.25f), new Vector2(0, 320), new Vector2(900, 160));
+        screen.newBestText = CreateText(box, "New Best", "NEW BEST!", 58, TitleColor, new Vector2(0, 215), new Vector2(600, 80));
+        screen.statsText = CreateText(box, "Stats", "DISTANCE   0 m", 48, Color.white, new Vector2(0, 40), new Vector2(800, 280));
+        screen.statsText.supportRichText = true;
+        screen.statsText.lineSpacing = 1.25f;
+        screen.bestText = CreateText(box, "Best", "BEST   0 m", 40, new Color(0.7f, 0.85f, 1f), new Vector2(0, -150), new Vector2(800, 60));
+
+        AddButton(box, "RETRY", new Vector2(-215, -265), screen.Retry, new Vector2(390, 95));
+        AddButton(box, "MAIN MENU", new Vector2(215, -265), screen.MainMenu, new Vector2(390, 95));
+        CreateText(box, "Keys", "R = retry     ESC = main menu", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -360), new Vector2(800, 50));
+
+        panel.gameObject.SetActive(false);
     }
 
     // XP bar + "LV n" at the bottom, and the hidden LEVEL UP panel with 3 card buttons.
@@ -610,6 +641,7 @@ public static class CoinDodgeSetup
         AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90));
         CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 32, new Color(1f, 0.95f, 0.8f), new Vector2(-310, -410), new Vector2(500, 50));
         menu.mainPanel = main.gameObject;
+        menu.bestText = CreateText(main, "Best", "", 40, TitleColor, new Vector2(430, -345), new Vector2(600, 60));
 
         // Unlock full game
         var unlock = CreateBoxPanel(canvas, "Unlock Panel", "FULL GAME", menu);

@@ -8,6 +8,7 @@ public static class ScoreManager
     public static int Score { get; private set; }
     public static int CoinsCollected { get; private set; }
     public static int TotalCoins { get; private set; }
+    public static int Kills { get; private set; }      // monsters defeated this round
 
     public static event Action<int> OnScoreChanged;
     public static event Action OnAllCoinsCollected;
@@ -20,6 +21,7 @@ public static class ScoreManager
         Score = 0;
         CoinsCollected = 0;
         TotalCoins = 0;
+        Kills = 0;
         OnScoreChanged = null;
         OnAllCoinsCollected = null;
     }
@@ -29,7 +31,13 @@ public static class ScoreManager
         Score = 0;
         CoinsCollected = 0;
         TotalCoins = totalCoins;
+        Kills = 0;
         OnScoreChanged?.Invoke(Score);
+    }
+
+    public static void AddKill()
+    {
+        Kills++;
     }
 
     public static void AddCoin(int value)

@@ -11,7 +11,7 @@ public class PlayerController : MonoBehaviour
     public float speed = 0.1f;            // distance per frame
     public float backLimit = -3f;         // how far behind / ahead of the scroll point we may go
     public float frontLimit = 8f;
-    public float restartDelay = 2.5f;
+    public float gameOverDelay = 1.6f;    // time for the die animation before the Game Over screen
 
     [Header("Hearts")]
     public int maxHearts = 3;
@@ -173,11 +173,12 @@ public class PlayerController : MonoBehaviour
         SoundFX.Play(SoundFX.Sound.PlayerDie, 0f);
         MusicPlayer.FadeTo(0.25f);
         Stage.Shake(0.75f);
-        Invoke(nameof(Restart), restartDelay);
+        Invoke(nameof(GameOver), gameOverDelay);
     }
 
-    void Restart()
+    void GameOver()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        if (GameOverScreen.Instance != null) GameOverScreen.Show();
+        else SceneManager.LoadScene(SceneManager.GetActiveScene().name);   // no screen in this scene: just restart
     }
 }

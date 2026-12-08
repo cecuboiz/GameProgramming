@@ -126,6 +126,7 @@ public class Monster : MonoBehaviour
         IsDead = true;
         GetComponent<Collider>().enabled = false;
         if (look != null) look.SetTint(Color.white);
+        ScoreManager.AddKill();
         if (look != null) look.PlayDie();
         Effects.Spawn(deathEffect, transform.position + Vector3.up * 0.3f);
         SoundFX.Play(deathSound);
