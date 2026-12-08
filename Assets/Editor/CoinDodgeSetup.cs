@@ -37,7 +37,7 @@ public static class CoinDodgeSetup
     static readonly Color ButtonNormal = new Color(0.12f, 0.16f, 0.28f, 0.92f);
     static readonly Color ButtonHighlight = new Color(1f, 0.62f, 0.15f, 1f);
     static readonly Color ButtonPressed = new Color(0.8f, 0.45f, 0.1f, 1f);
-    static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.65f);
+    static readonly Color PanelColor = new Color(0.03f, 0.04f, 0.08f, 0.88f);
 
     [MenuItem("Tools/CoinDodge/Build Everything")]
     static void BuildEverything()
@@ -359,19 +359,19 @@ public static class CoinDodgeSetup
         menu.heroNameText = heroName;
         AddButton(main, "<", new Vector2(-560, -330), menu.PreviousHero, new Vector2(110, 90));
         AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90));
-        CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 28, new Color(1, 1, 1, 0.7f), new Vector2(-310, -405), new Vector2(500, 50));
+        CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 32, new Color(1f, 0.95f, 0.8f), new Vector2(-310, -410), new Vector2(500, 50));
         menu.mainPanel = main.gameObject;
 
         // Unlock full game
         var unlock = CreateBoxPanel(canvas, "Unlock Panel", "FULL GAME", menu);
         CreateText(unlock, "Body",
             "More worlds, more monsters\nand new ball evolutions\nare coming in the full version!\n\nStay tuned.",
-            36, Color.white, new Vector2(0, 20), new Vector2(680, 320));
+            40, Color.white, new Vector2(0, 10), new Vector2(740, 360));
         menu.unlockPanel = unlock.gameObject;
 
         // Settings
         var settings = CreateBoxPanel(canvas, "Settings Panel", "SETTINGS", menu);
-        CreateText(settings, "Volume Label", "Master Volume", 36, Color.white, new Vector2(0, 120), new Vector2(600, 60));
+        CreateText(settings, "Volume Label", "Master Volume", 40, Color.white, new Vector2(0, 120), new Vector2(600, 60));
         var res = UiResources();
         var sliderGo = DefaultControls.CreateSlider(res);
         sliderGo.transform.SetParent(settings, false);
@@ -389,7 +389,9 @@ public static class CoinDodgeSetup
         var label = toggleGo.GetComponentInChildren<Text>();
         label.text = "Fullscreen";
         label.color = Color.white;
-        label.fontSize = 18;
+        label.fontSize = 20;
+        label.fontStyle = FontStyle.Bold;
+        AddOutline(label);
         var toggle = toggleGo.GetComponent<Toggle>();
         UnityEventTools.AddPersistentListener(toggle.onValueChanged, new UnityAction<bool>(menu.SetFullscreen));
         menu.fullscreenToggle = toggle;
@@ -402,7 +404,7 @@ public static class CoinDodgeSetup
             "Heroes: Battle Royale Duo Polyart PBR\n" +
             "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n\n" +
             "Made with Unity 6\nAI assistant: Claude (Anthropic)",
-            28, Color.white, new Vector2(0, 10), new Vector2(720, 380));
+            32, Color.white, new Vector2(0, 5), new Vector2(760, 420));
         menu.creditsPanel = credits.gameObject;
 
         unlock.gameObject.SetActive(false);
@@ -480,11 +482,16 @@ public static class CoinDodgeSetup
         text.alignment = alignment;
     }
 
+    // Dark outline + drop shadow so text stays readable on any background.
     static void AddOutline(Text text)
     {
+        if (text.GetComponent<Outline>() != null) return;
         var outline = text.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0, 0, 0, 0.8f);
-        outline.effectDistance = new Vector2(3, -3);
+        outline.effectColor = new Color(0, 0, 0, 1f);
+        outline.effectDistance = new Vector2(2.5f, -2.5f);
+        var shadow = text.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0, 0, 0, 0.6f);
+        shadow.effectDistance = new Vector2(4f, -5f);
     }
 
     static Text CreateText(Transform parent, string name, string content, int size, Color color, Vector2 position, Vector2 box)
@@ -496,10 +503,13 @@ public static class CoinDodgeSetup
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.text = content;
         text.fontSize = size;
+        text.fontStyle = FontStyle.Bold;
         text.color = color;
         text.alignment = TextAnchor.MiddleCenter;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.lineSpacing = 1.1f;
+        AddOutline(text);
         return text;
     }
 
@@ -518,15 +528,14 @@ public static class CoinDodgeSetup
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
-        SetRect(go.GetComponent<RectTransform>(), new Vector2(430, -60), new Vector2(780, 580));
+        SetRect(go.GetComponent<RectTransform>(), new Vector2(430, -80), new Vector2(820, 660));
         var img = go.GetComponent<Image>();
         img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
         img.type = Image.Type.Sliced;
         img.color = PanelColor;
 
-        var h = CreateText(go.transform, "Header", header, 56, TitleColor, new Vector2(0, 230), new Vector2(700, 80));
-        h.fontStyle = FontStyle.Bold;
-        AddButton(go.transform, "BACK", new Vector2(0, -225), menu.ShowMain, new Vector2(300, 80));
+        CreateText(go.transform, "Header", header, 62, TitleColor, new Vector2(0, 268), new Vector2(740, 90));
+        AddButton(go.transform, "BACK", new Vector2(0, -265), menu.ShowMain, new Vector2(300, 80));
         return go.transform;
     }
 
@@ -552,6 +561,7 @@ public static class CoinDodgeSetup
         text.fontSize = 42;
         text.fontStyle = FontStyle.Bold;
         text.color = Color.white;
+        AddOutline(text);
 
         UnityEventTools.AddPersistentListener(button.onClick, onClick);
         return button;
