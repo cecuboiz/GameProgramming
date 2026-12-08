@@ -123,4 +123,5 @@ MonoBehaviour:
   homing: 0
   coinPrefab: {fileID: 204361614105134383, guid: bbf9ec42f8b80c14aaec4be707af3cb1, type: 3}
   deathEffect: {fileID: 1620041957511610781, guid: e299bd51df6d759499ddde97bc272798, type: 3}
+  deathSound: 3
   despawnBehind: 12
