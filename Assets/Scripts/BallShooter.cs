@@ -6,6 +6,7 @@ public class BallShooter : MonoBehaviour
     public float ballSpeed = 15f;   // units per second
     public float fireRate = 0.25f;  // seconds between shots
     public float ballSize = 0.4f;
+    public Color ballColor = new Color(1f, 0.85f, 0.1f); // yellow, so it stands out on the grey floor
 
     float nextFireTime;
     Camera cam;
@@ -51,6 +52,7 @@ public class BallShooter : MonoBehaviour
         ball.transform.position = transform.position + dir * 0.8f;
         ball.transform.localScale = Vector3.one * ballSize;
         ball.GetComponent<Collider>().isTrigger = true;
+        ball.GetComponent<Renderer>().material.color = ballColor;
 
         Rigidbody rb = ball.AddComponent<Rigidbody>();
         rb.isKinematic = true;
