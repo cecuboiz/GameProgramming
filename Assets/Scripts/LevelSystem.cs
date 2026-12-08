@@ -54,7 +54,7 @@ public class LevelSystem : MonoBehaviour
 
         PlayerController player = PlayerController.Instance;
         bool alive = player != null && !player.IsDead;
-        if (!choosing && pending > 0 && alive) Open();
+        if (!choosing && pending > 0 && alive && !PauseMenu.IsPaused) Open();
 
         if (choosing)
         {

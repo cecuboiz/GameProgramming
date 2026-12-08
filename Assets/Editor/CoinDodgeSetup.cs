@@ -455,10 +455,52 @@ public static class CoinDodgeSetup
         foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
 
         BuildLevelUi(canvas);
+        BuildPauseUi(canvas);
         BuildGameOverUi(canvas);
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));   // card buttons need it
 
         EditorSceneManager.SaveScene(scene, GameScene);
+    }
+
+    // Hidden PAUSE menu (Esc / P): RESUME, RESTART, MAIN MENU and a volume slider.
+    static void BuildPauseUi(Transform canvas)
+    {
+        var pause = canvas.gameObject.AddComponent<PauseMenu>();
+        pause.menuSceneName = Path.GetFileNameWithoutExtension(MenuScene);
+
+        var panel = CreateEmptyPanel(canvas, "Pause Panel");
+        panel.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.07f, 0.7f);
+        pause.panel = panel.gameObject;
+
+        var box = CreateBox(panel, new Vector2(0, 0), new Vector2(720, 760));
+        CreateText(box, "Title", "PAUSED", 110, TitleColor, new Vector2(0, 280), new Vector2(700, 150));
+        AddButton(box, "RESUME", new Vector2(0, 140), pause.Resume, new Vector2(500, 95));
+        AddButton(box, "RESTART", new Vector2(0, 25), pause.Restart, new Vector2(500, 95));
+        AddButton(box, "MAIN MENU", new Vector2(0, -90), pause.MainMenu, new Vector2(500, 95));
+
+        CreateText(box, "Volume Label", "Volume", 38, Color.white, new Vector2(0, -190), new Vector2(500, 60));
+        var sliderGo = DefaultControls.CreateSlider(UiResources());
+        sliderGo.transform.SetParent(box, false);
+        SetRect(sliderGo.GetComponent<RectTransform>(), new Vector2(0, -240), new Vector2(460, 30));
+        var slider = sliderGo.GetComponent<Slider>();
+        slider.minValue = 0; slider.maxValue = 1; slider.value = 1;
+        pause.volumeSlider = slider;   // listener is added by PauseMenu at runtime
+
+        CreateText(box, "Keys", "ESC = resume", 28, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -330), new Vector2(600, 50));
+        panel.gameObject.SetActive(false);
+    }
+
+    // Dark rounded box (child of a panel) that holds a menu's content.
+    static Transform CreateBox(Transform parent, Vector2 position, Vector2 size)
+    {
+        var go = new GameObject("Box", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        SetRect(go.GetComponent<RectTransform>(), position, size);
+        var image = go.GetComponent<Image>();
+        image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        image.type = Image.Type.Sliced;
+        image.color = PanelColor;
+        return go.transform;
     }
 
     // Hidden GAME OVER screen: dark overlay, a box with stats, best distance and 2 buttons.
@@ -472,14 +514,7 @@ public static class CoinDodgeSetup
         panel.gameObject.AddComponent<CanvasGroup>();
         screen.panel = panel.gameObject;
 
-        var boxGo = new GameObject("Box", typeof(RectTransform), typeof(Image));
-        boxGo.transform.SetParent(panel, false);
-        SetRect(boxGo.GetComponent<RectTransform>(), new Vector2(0, -20), new Vector2(940, 820));
-        var boxImage = boxGo.GetComponent<Image>();
-        boxImage.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-        boxImage.type = Image.Type.Sliced;
-        boxImage.color = PanelColor;
-        var box = boxGo.transform;
+        var box = CreateBox(panel, new Vector2(0, -20), new Vector2(940, 820));
 
         CreateText(box, "Title", "GAME OVER", 120, new Color(1f, 0.3f, 0.25f), new Vector2(0, 320), new Vector2(900, 160));
         screen.newBestText = CreateText(box, "New Best", "NEW BEST!", 58, TitleColor, new Vector2(0, 215), new Vector2(600, 80));
