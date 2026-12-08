@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69d9bcb24b668c144a8fedbbc5669167, type: 3}
+  m_Name: HeroRoster
+  m_EditorClassIdentifier: Assembly-CSharp::HeroRoster
+  heroes:
+  - displayName: MAX
+    prefab: {fileID: 1762018173025169312, guid: d94b6c3adedb282409fcb59cb49d45bb, type: 3}
+    gameScale: 1
+    menuScale: 2.4
+    idleState: IdleBattle01_AR_Anim
+    moveState: RunFWD_AR_Anim
+    hitState: GetHit01_AR_Anim
+    dieState: Die_AR_Anim
+    victoryState: VictoryNormal_AR_Anim
+  - displayName: LUNA
+    prefab: {fileID: 6390148200560269377, guid: 0bd40dbf3176bcb40a6e63bebf40094b, type: 3}
+    gameScale: 1
+    menuScale: 2.4
+    idleState: IdleBattle01_HG01_Anim
+    moveState: RunFWD_HG01_Anim
+    hitState: GetHit01_HG01_Anim
+    dieState: Die_HG01_Anim
+    victoryState: Victory_HG01_Anim
