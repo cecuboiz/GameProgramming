@@ -65,13 +65,14 @@ public static class CoinDodgeSetup
         fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
         GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin, fx.deathBlue);
         GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin, fx.deathRed);
-        GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue);
+        GameObject turtle = BuildTurtleMonster(coin, fx.deathTurtle);
+        GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue, redSlime);
         AssetDatabase.SaveAssets();
 
         CardIcons icons = CardIconBuilder.Build(weapons);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, weapons, icons, blue, red, boss, fx);
+        BuildGameScene(roster, weapons, icons, blue, red, turtle, boss, fx);
         BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
@@ -244,8 +245,39 @@ public static class CoinDodgeSetup
         return SavePrefab(root, PrefabDir + "/" + name + ".prefab");
     }
 
-    // Boss (#23): a giant turtle. HP and coins are set by the spawner (later bosses are tougher).
-    static GameObject BuildBossPrefab(GameObject coinPrefab, GameObject deathEffect, GameObject minion)
+    // Turtle monster (#26): tougher, hides in its shell from time to time (ShellGuard).
+    static GameObject BuildTurtleMonster(GameObject coinPrefab, GameObject deathEffect)
+    {
+        const float scale = 1f;
+        var root = new GameObject("Monster_Turtle");
+        var col = root.AddComponent<SphereCollider>();
+        col.isTrigger = true;
+        col.radius = 0.5f * scale;
+        var rb = root.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        var look = root.AddComponent<CharacterModel>();
+        look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
+        look.modelScale = scale;
+
+        var monster = root.AddComponent<Monster>();
+        monster.maxHp = 4;
+        monster.coinDrop = 3;
+        monster.speed = 1.1f;
+        monster.homing = 0.25f;
+        monster.coinPrefab = coinPrefab;
+        monster.deathEffect = deathEffect;
+        monster.deathSound = SoundFX.Sound.DeathRed;
+        monster.knockbackScale = 0.5f;
+
+        root.AddComponent<ShellGuard>();
+        return SavePrefab(root, PrefabDir + "/Monster_Turtle.prefab");
+    }
+
+    // Boss (#23): a giant turtle (red shell, so it looks different from the blue turtle monster).
+    // HP and coins are set by the spawner (later bosses are tougher).
+    static GameObject BuildBossPrefab(GameObject coinPrefab, GameObject deathEffect, GameObject minion, Material redShell)
     {
         const float scale = 1.9f;
         var root = new GameObject("Monster_Boss_Turtle");
@@ -260,6 +292,7 @@ public static class CoinDodgeSetup
         look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
         look.modelScale = scale;
         look.turnSpeed = 6f;
+        look.materialOverride = redShell;   // same texture atlas as the slimes: blue parts turn red
 
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 40;
@@ -286,6 +319,7 @@ public static class CoinDodgeSetup
         public GameObject hitSpark, coinSparkle, deathBlue, deathRed;
         public GameObject fireBurst, iceBurst, poisonBurst;   // ball types (#20)
         public GameObject deathBoss;                          // boss (#23)
+        public GameObject deathTurtle;                        // turtle monster (#26)
         public Material flash;
         public VolumeProfile gamePost, menuPost;
     }
@@ -379,6 +413,8 @@ public static class CoinDodgeSetup
                 count: 12, speed: new Vector2(0.8f, 2f), size: new Vector2(0.1f, 0.22f), life: 0.8f, gravity: -0.5f, material: particle),
             deathBoss = BuildBurst("FX_Death_Boss", new Color(0.45f, 0.75f, 0.3f), new Color(1f, 0.85f, 0.3f),
                 count: 80, speed: new Vector2(4f, 11f), size: new Vector2(0.2f, 0.5f), life: 1.3f, gravity: 1.5f, material: particle),
+            deathTurtle = BuildBurst("FX_Death_Turtle", new Color(0.25f, 0.55f, 1f), new Color(0.55f, 0.95f, 0.85f),
+                count: 34, speed: new Vector2(3f, 7f), size: new Vector2(0.14f, 0.34f), life: 0.9f, gravity: 1.5f, material: particle),
         };
     }
 
@@ -485,7 +521,8 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ game scene
 
-    static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, CardIcons icons, GameObject blue, GameObject red, GameObject boss, FxSet fx)
+    static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, CardIcons icons, GameObject blue, GameObject red,
+                               GameObject turtle, GameObject boss, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -528,6 +565,7 @@ public static class CoinDodgeSetup
         spawner.blueMonster = blue;
         spawner.redMonster = red;
         spawner.boss = boss;
+        spawner.turtleMonster = turtle;
 
         var effects = new GameObject("Effects").AddComponent<Effects>();
         effects.hitSpark = fx.hitSpark;

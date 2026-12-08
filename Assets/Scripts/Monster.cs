@@ -20,6 +20,7 @@ public class Monster : MonoBehaviour
 
     public bool IsDead { get; private set; }
     public int Hp { get { return hp; } }
+    public bool Blocking { get; set; }  // turtle in its shell: direct ball hits do nothing
     int hp;
     CharacterModel look;
 
@@ -91,6 +92,12 @@ public class Monster : MonoBehaviour
     public void TakeHit(int damage, Vector3 push, Color numberColor, bool silent)
     {
         if (IsDead) return;
+        if (Blocking && !silent)   // only direct ball hits are blocked
+        {
+            DamageNumbers.Show(transform.position + Vector3.up * 1.2f, "BLOCK", new Color(0.7f, 0.85f, 1f), 0.9f);
+            SoundFX.Play(SoundFX.Sound.Block);
+            return;
+        }
         hp -= damage;
         Effects.Flash(look);
         DamageNumbers.Show(transform.position + Vector3.up * 1.2f, "-" + damage, numberColor);

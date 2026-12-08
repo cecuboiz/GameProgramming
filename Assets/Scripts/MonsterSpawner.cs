@@ -24,6 +24,12 @@ public class MonsterSpawner : MonoBehaviour
     public float redChanceMax = 0.5f;
     public float redChancePerMeter = 0.003f;
 
+    [Header("Turtles (#26)")]
+    public GameObject turtleMonster;
+    public float turtleFromMeters = 60f;      // no turtles before this distance
+    public float turtleChancePerMeter = 0.002f;
+    public float turtleChanceMax = 0.25f;
+
     [Header("Boss (#23)")]
     public GameObject boss;
     public float bossEvery = 300f;        // meters between bosses
@@ -88,7 +94,10 @@ public class MonsterSpawner : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
+            float turtleChance = distance < turtleFromMeters ? 0f
+                : Mathf.Min(turtleChanceMax, (distance - turtleFromMeters) * turtleChancePerMeter + 0.05f);
             GameObject prefab = Random.value < redChance ? redMonster : blueMonster;
+            if (turtleMonster != null && Random.value < turtleChance) prefab = turtleMonster;
             if (prefab == null) continue;
             Vector3 pos = new Vector3(lanes[i], 0.5f, stage.ScrollZ + spawnAhead + Random.Range(0f, 2f));
             Instantiate(prefab, pos, Quaternion.identity);
