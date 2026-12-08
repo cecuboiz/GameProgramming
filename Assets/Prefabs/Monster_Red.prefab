@@ -125,3 +125,6 @@ MonoBehaviour:
   deathEffect: {fileID: 5761620283601529166, guid: 7a0cfd11ce7687148a52b3ca9126025f, type: 3}
   deathSound: 4
   despawnBehind: 12
+  holdAhead: 0
+  knockbackScale: 1
+  staggerOnHit: 1
