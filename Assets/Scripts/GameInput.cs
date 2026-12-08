@@ -10,6 +10,8 @@ using UnityEngine.UI;
 //   Fire   left click           | RT / R2 (without the right stick: auto-aim)
 //   Run    Shift                | LB / L1 or left stick press
 //   Pause  Esc / P              | Start / Options
+//   Car    E / F (get in / out) | Y / Triangle            (#29)
+//   Drive  W S A D, Shift turbo | left stick, RT gas, LT brake, LB turbo
 // It also remembers which device was used last (for on-screen hints),
 // shakes the gamepad (rumble) and hides the mouse cursor while playing.
 public static class GameInput
@@ -18,6 +20,7 @@ public static class GameInput
     public static Device Current { get; private set; } = Device.KeyboardMouse;
 
     static InputAction move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero;
+    static InputAction interact, brake;
     static float rumbleUntil;
     static int hideCursorFrame = -1;
 
@@ -52,8 +55,10 @@ public static class GameInput
         card3 = Button("Card3", "<Keyboard>/3", "<Keyboard>/numpad3");
         prevHero = Button("PrevHero", "<Keyboard>/leftArrow", "<Gamepad>/leftShoulder");
         nextHero = Button("NextHero", "<Keyboard>/rightArrow", "<Gamepad>/rightShoulder");
+        interact = Button("Interact", "<Keyboard>/e", "<Keyboard>/f", "<Gamepad>/buttonNorth");
+        brake = Button("Brake", "<Gamepad>/leftTrigger");
 
-        foreach (var a in new[] { move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero })
+        foreach (var a in new[] { move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero, interact, brake })
             a.Enable();
     }
 
@@ -75,6 +80,22 @@ public static class GameInput
     public static bool RetryPressed { get { return retry.WasPressedThisFrame(); } }
     public static bool PrevHeroPressed { get { return prevHero.WasPressedThisFrame(); } }
     public static bool NextHeroPressed { get { return nextHero.WasPressedThisFrame(); } }
+    public static bool InteractPressed { get { return interact.WasPressedThisFrame(); } }
+
+    // Car pedals (#29). Keyboard: W / S. Gamepad: the stick, or RT = gas and LT = brake.
+    public static float Throttle
+    {
+        get
+        {
+            float t = Move.y;
+            if (Current == Device.Gamepad)
+            {
+                if (fire.IsPressed()) t += 1f;
+                if (brake.IsPressed()) t -= 1f;
+            }
+            return Mathf.Clamp(t, -1f, 1f);
+        }
+    }
 
     // 0 / 1 / 2 when a card key was pressed this frame, otherwise -1.
     public static int CardPressed
@@ -144,7 +165,8 @@ public static class GameInput
             Gamepad pad = Gamepad.current;
             if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.1f || pad.rightStick.ReadValue().sqrMagnitude > 0.1f
                 || pad.dpad.ReadValue().sqrMagnitude > 0.1f || pad.rightTrigger.isPressed || pad.leftShoulder.isPressed
-                || pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.startButton.isPressed))
+                || pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonNorth.isPressed
+                || pad.buttonWest.isPressed || pad.leftTrigger.isPressed || pad.startButton.isPressed))
                 Current = Device.Gamepad;
 
             Mouse mouse = Mouse.current;

@@ -52,8 +52,8 @@ public class MainMenu : MonoBehaviour
 
         if (bestText != null)
         {
-            int best = PlayerPrefs.GetInt(GameOverScreen.BestDistanceKey, 0);
-            bestText.text = best > 0 ? "BEST   " + best + " m" : "";
+            int best = PlayerPrefs.GetInt(GameOverScreen.BestTimeKey, 0);
+            bestText.text = best > 0 ? "BEST   " + Stage.FormatTime(best) : "";
         }
 
         Time.timeScale = 1f;

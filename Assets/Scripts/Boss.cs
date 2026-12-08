@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// A boss fight: the boss walks in, the track stops scrolling, and it takes turns
-// summoning minions and charging at the hero. Beating it starts the track again.
+// A boss fight: the boss comes for the hero through the city (#29), then takes turns
+// summoning minions (keeping its distance) and charging straight at the hero.
 // Works together with Monster (HP, damage, death, coins).
 [RequireComponent(typeof(Monster))]
 public class Boss : MonoBehaviour
@@ -12,7 +12,8 @@ public class Boss : MonoBehaviour
     public GameObject minionPrefab;
     public int minionsPerSummon = 2;
     public float actionInterval = 3.5f;     // seconds between summon / charge
-    public float chargeAhead = 2f;          // how close to the hero's side of the view it charges
+    public float fightDistance = 13f;       // the fight starts this close to the hero
+    public float keepDistance = 6f;         // between charges it stays this far away
     public float chargeSpeedMultiplier = 3f;
     public float chargeTime = 2.2f;
 
@@ -31,7 +32,6 @@ public class Boss : MonoBehaviour
     bool nextIsCharge;
     float nextAction;
     float chargeEnd;
-    float normalHold;
     float normalSpeed;
     string normalMoveState;
 
@@ -44,7 +44,6 @@ public class Boss : MonoBehaviour
 
     void Start()
     {
-        normalHold = Monster.holdAhead;
         normalSpeed = Monster.speed;
         if (look != null) normalMoveState = look.moveState;
         SoundFX.Play(SoundFX.Sound.BossRoar, 0f);
@@ -60,16 +59,16 @@ public class Boss : MonoBehaviour
             return;
         }
 
-        Stage stage = Stage.Instance;
         PlayerController player = PlayerController.Instance;
-        bool playerAlive = player != null && !player.IsDead;
-        if (stage == null || !playerAlive) return;
+        if (player == null || player.IsDead) return;
+        Vector3 d = player.CameraFocus - transform.position;
+        d.y = 0f;
 
-        // Arrived at its spot: the track stops, the fight begins.
-        if (!arrived && transform.position.z <= stage.ScrollZ + normalHold + 0.05f)
+        // Close enough: the fight begins.
+        if (!arrived && d.magnitude <= fightDistance)
         {
             arrived = true;
-            stage.Scrolling = false;
+            Monster.stopDistance = keepDistance;
             if (look != null) look.PlayAction(arriveState, 1.2f);
             SoundFX.Play(SoundFX.Sound.BossRoar, 0f);
             Stage.Shake(0.35f);
@@ -93,23 +92,23 @@ public class Boss : MonoBehaviour
         if (look != null) look.PlayAction(summonState, 0.8f);
         SoundFX.Play(SoundFX.Sound.BossRoar, 0.15f);
 
-        Stage stage = Stage.Instance;
+        CityMap map = CityMap.Instance;
         for (int i = 0; i < minionsPerSummon; i++)
         {
-            float side = (i % 2 == 0 ? -1f : 1f) * (1.8f + 1.2f * (i / 2));
-            Vector3 pos = transform.position + new Vector3(side, 0f, -1.2f);
-            if (stage != null) pos.x = stage.ClampX(pos.x, 0.5f);
+            Vector3 pos = transform.position + Quaternion.Euler(0f, i * 360f / minionsPerSummon, 0f) * Vector3.forward * 1.8f;
+            pos.y = 0.5f;
+            if (map != null && !map.IsFree(pos)) pos = map.FreeSpotNear(transform.position, 2f);
             Instantiate(minionPrefab, pos, Quaternion.identity);
             Effects.HitSpark(pos);
         }
     }
 
-    // Runs toward the hero's end of the view, then walks back to its spot.
+    // Runs at the hero, then goes back to keeping its distance.
     void StartCharge()
     {
         charging = true;
         chargeEnd = Time.time + chargeTime;
-        Monster.holdAhead = chargeAhead;
+        Monster.stopDistance = 0f;
         Monster.speed = normalSpeed * chargeSpeedMultiplier;
         if (look != null) look.moveState = chargeMoveState;
         SoundFX.Play(SoundFX.Sound.BossRoar, 0.1f);
@@ -120,7 +119,7 @@ public class Boss : MonoBehaviour
     void EndCharge()
     {
         charging = false;
-        Monster.holdAhead = normalHold;
+        Monster.stopDistance = keepDistance;
         Monster.speed = normalSpeed;
         if (look != null) look.moveState = normalMoveState;
     }
@@ -129,9 +128,6 @@ public class Boss : MonoBehaviour
     {
         finished = true;
         if (Current == this) Current = null;
-        PlayerController player = PlayerController.Instance;
-        Stage stage = Stage.Instance;
-        if (stage != null && player != null && !player.IsDead) stage.Scrolling = true;
         Stage.Shake(0.9f);
         GameInput.Rumble(0.8f, 0.8f, 0.5f);
         DamageNumbers.Show(transform.position + Vector3.up * 3f, "BOSS DEFEATED!", new Color(1f, 0.85f, 0.2f), 1.8f);

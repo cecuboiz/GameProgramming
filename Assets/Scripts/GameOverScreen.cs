@@ -2,11 +2,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Shown after the hero dies: this run's stats, the best distance ever,
+// Shown after the hero dies: this run's stats, the longest survival ever (#29: was distance),
 // "NEW BEST!" when it was beaten, and RETRY / MAIN MENU buttons.
 public class GameOverScreen : MonoBehaviour
 {
-    public const string BestDistanceKey = "bestDistance";
+    public const string BestTimeKey = "bestTime";   // seconds
     public const string BestCoinsKey = "bestCoins";
 
     public static GameOverScreen Instance { get; private set; }
@@ -46,33 +46,33 @@ public class GameOverScreen : MonoBehaviour
         shownAt = Time.unscaledTime;
 
         Stage stage = Stage.Instance;
-        int distance = stage != null ? Mathf.FloorToInt(stage.ScrollZ) : 0;
+        int seconds = stage != null ? Mathf.FloorToInt(stage.Elapsed) : 0;
         int coins = ScoreManager.Score;
         int kills = ScoreManager.Kills;
         int level = LevelSystem.Instance != null ? LevelSystem.Instance.Level : 1;
 
-        int bestDistance = PlayerPrefs.GetInt(BestDistanceKey, 0);
-        bool newBest = distance > bestDistance;
+        int bestTime = PlayerPrefs.GetInt(BestTimeKey, 0);
+        bool newBest = seconds > bestTime;
         if (newBest)
         {
-            bestDistance = distance;
-            PlayerPrefs.SetInt(BestDistanceKey, distance);
+            bestTime = seconds;
+            PlayerPrefs.SetInt(BestTimeKey, seconds);
         }
         if (coins > PlayerPrefs.GetInt(BestCoinsKey, 0)) PlayerPrefs.SetInt(BestCoinsKey, coins);
         PlayerPrefs.Save();
 
         statsText.text =
-            Line("DISTANCE", distance + " m") + "\n" +
+            Line("SURVIVED", Stage.FormatTime(seconds)) + "\n" +
             Line("COINS", coins.ToString()) + "\n" +
             Line("MONSTERS", kills.ToString()) + "\n" +
             Line("LEVEL", level.ToString());
-        bestText.text = "BEST   " + bestDistance + " m";
+        bestText.text = "BEST   " + Stage.FormatTime(bestTime);
         newBestText.gameObject.SetActive(newBest);
 
         panel.SetActive(true);
         if (group != null) group.alpha = 0f;
         if (newBest) SoundFX.Play(SoundFX.Sound.LevelUp, 0f);
-        Debug.Log($"Game Over screen: {distance} m, {coins} coins, {kills} monsters, level {level}" + (newBest ? "  NEW BEST!" : ""));
+        Debug.Log($"Game Over screen: {Stage.FormatTime(seconds)}, {coins} coins, {kills} monsters, level {level}" + (newBest ? "  NEW BEST!" : ""));
     }
 
     static string Line(string label, string value)

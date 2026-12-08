@@ -2,7 +2,7 @@
 
 (프로젝트 폴더 이름: CoinDodge)
 
-Unity 6 (6000.6.11f1, URP) 3D 액션 게임 — 영웅을 골라 앞으로 나아가며, 멀리서 몰려오는 파랑·빨강 슬라임을 공으로 쓰러뜨리고 코인을 모은다.
+Unity 6 (6000.6.11f1, URP) 3D 액션 게임 — 영웅을 골라 GTA처럼 도시를 자유롭게 돌아다니고 자동차를 몰면서, 골목에서 몰려오는 슬라임·거북이 몬스터를 공으로 쓰러뜨리고 코인을 모은다.
 
 만든 사람: **DAVAASUREN TSERENTOGTOKH** · GitHub [ZogsooHairhan](https://github.com/ZogsooHairhan)
 
@@ -11,14 +11,15 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 ## 현재 게임
 
 - 시작 메뉴에서 영웅 선택 (`<` `>` 또는 ← →): MAX(남) / LUNA(여)
-- 화면이 계속 앞으로 스크롤되고 영웅도 함께 전진
-- 조작 (키보드·마우스): WASD 이동, Shift 달리기, 마우스 조준 + 왼쪽 클릭(누르고 있으면 연사)으로 공 발사, Esc 일시정지
-- 조작 (게임패드): 왼쪽 스틱 이동, LB 달리기, 오른쪽 스틱 조준 + 자동 발사, RT 자동 조준 발사, Start 일시정지, 메뉴는 D-pad + A
+- 도시(6×6 블록)를 자유롭게 이동, 카메라가 영웅을 따라감, 영웅을 가리는 건물은 투명해짐
+- 자동차: 세워진 차에 다가가서 E(패드 Y)로 타고 내림, 몬스터를 치면 데미지, 도로에는 다른 차들이 달림
+- 조작 (키보드·마우스): WASD 이동, Shift 달리기, 마우스 조준 + 왼쪽 클릭(누르고 있으면 연사)으로 공 발사, E 차 타기/내리기, Esc 일시정지. 운전: W/S 가속·브레이크, A/D 핸들, Shift 터보
+- 조작 (게임패드): 왼쪽 스틱 이동, LB 달리기, 오른쪽 스틱 조준 + 자동 발사, RT 자동 조준 발사, Y 차 타기/내리기, Start 일시정지, 메뉴는 D-pad + A. 운전: RT 가속, LT 브레이크, LB 터보
 - 파랑 슬라임: 체력 1, 코인 1개 / 빨강 슬라임: 체력 2, 코인 2개, 플레이어 쪽으로 다가옴
 - 하트 3개: 몬스터에게 닿으면 하트 -1, 0이 되면 GAME OVER 화면 (기록 + 다시 하기 / 메인 메뉴)
 - 코인 = 경험치: 레벨업하면 카드 3장 중 1장 선택 (공 종류: 불·얼음·번개·독 등)
 - 파란 거북이: 등껍질에 숨으면 공을 막음 (불·번개·독은 통함)
-- 300 m마다 거대 빨간 거북이 보스전
+- 2분 뒤부터 2분 30초마다 거대 빨간 거북이 보스전, 최고 기록 = 가장 오래 살아남은 시간
 
 ## 원본 게임 (v1.0-original)
 
@@ -42,6 +43,8 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 
 - [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) (Dungeon Mason) — 슬라임 몬스터 (빨강 슬라임은 텍스처 색상 변환으로 직접 제작)
 - [Battle Royale Duo Polyart PBR](https://assetstore.unity.com/packages/3d/characters/humanoids/battle-royale-duo-polyart-pbr-185080) (Dungeon Mason) — 남/여 영웅
+- [City Voxel Pack](https://assetstore.unity.com/packages/3d/environments/urban/city-voxel-pack-136141) — 도시 건물 (URP Lit으로 자동 변환)
+- [Free low poly car pack](https://assetstore.unity.com/packages/3d/vehicles/land/free-low-poly-car-pack-274606) (Nebula) — 자동차
 
 ## 업그레이드 목록
 
@@ -77,5 +80,7 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 | 26 | 기능 | 파란 거북이 몬스터 (`ShellGuard`): 60 m부터 등장 (거리에 따라 최대 25%). 체력 4, 코인 3개. 몇 초마다 등껍질에 숨어서 멈추고, 그동안 공을 직접 맞으면 "BLOCK" (데미지 없음, 금속 소리). 불 폭발·번개·독은 막지 못함 → 공 종류 선택이 중요해짐. 보스 거북이는 빨간 등껍질로 바꿔서 구분 |
 | 27 | UI/UX | 게임 이름 "UNCLE VOVA": 메인 메뉴 제목(임시 "GAME TITLE" 대신, 더 크게), 창 제목·빌드 이름(Product Name) |
 | 28 | 기능 | 새 Input System + 게임패드 (`GameInput`, `AimReticle`, `InputPrompt`): 원본의 구 Input Manager(`Input.GetAxis` 등)를 모두 새 Input System 액션으로 교체, 키보드·마우스와 게임패드(Xbox/PS) 동시 지원. 트윈 스틱 조작(오른쪽 스틱 = 조준 + 발사), RT만 누르면 가장 가까운 몬스터 자동 조준. 마우스 커서 대신 바닥에 빛나는 조준 표시(회전하는 원호, 다음에 나갈 공 색깔로 바뀜, 쏠 때마다 커짐). 게임패드 진동(피격, 사망, 보스 등장·돌진·처치, 레벨업, 무거운 총). 메뉴·카드·일시정지·게임오버를 D-pad + A로 조작(선택된 버튼 강조). 화면 안내 문구가 사용 중인 기기에 맞게 바뀜, 시작할 때 조작법 안내 |
+
+| 29 | 기능 | GTA 같은 열린 도시 (CityBuilder, CityMap, Car, Mover, Building): 앞으로만 가는 트랙 대신 6×6 블록 도시를 자유롭게 이동. 도로(점선 중앙선, 횡단보도), 인도, 복셀 건물(뒷골목 포함), 공원(나무), 주차장, 가로등, 도시 경계 펜스. 카메라가 영웅을 따라가고 가리는 건물은 투명(그림자만). 자동차 4종(머슬카·경찰차·미니밴·구급차): E로 타고 운전(가속·브레이크·핸들·터보, 바퀴 회전·조향, 엔진 소리), 몬스터를 치면 데미지, 느릴 때 몬스터가 차를 공격(차 HP, 0이면 폭발 + 영웅 튕겨 나옴). 도로에는 혼자 달리는 차들(교차로에서 방향 선택, 영웅·차 앞에서 정지). 몬스터는 흐름장(Flow Field)으로 건물을 돌아 골목길로 쫓아옴, 화면 밖에서 무리로 등장. 이동은 Time.deltaTime 기준(원본의 프레임당 이동 수정), 벽에 미끄러지는 충돌. 기록은 거리 대신 생존 시간. 두 에셋의 Built-in 머티리얼을 URP Lit으로 자동 변환 |
 
 사용한 프롬프트는 [PROMPTS.md](PROMPTS.md) 참고.

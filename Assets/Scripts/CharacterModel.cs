@@ -64,6 +64,7 @@ public class CharacterModel : MonoBehaviour
         model.localPosition = modelOffset;
         model.localRotation = Quaternion.identity;
         model.localScale = Vector3.one * modelScale;
+        RemoveColliders(model.gameObject);
 
         if (materialOverride != null)
         {
@@ -123,6 +124,7 @@ public class CharacterModel : MonoBehaviour
                 weaponModel.transform.localPosition = weapon.gripPosition;
                 weaponModel.transform.localRotation = weapon.gripRotation;
                 weaponModel.SetActive(true);
+                RemoveColliders(weaponModel);
             }
         }
 
@@ -134,6 +136,16 @@ public class CharacterModel : MonoBehaviour
             hitState = weapon.hitState;
             dieState = weapon.dieState;
             currentState = null;   // replay idle / move in the new stance
+        }
+    }
+
+    // Models are only for looks: their own colliders would block movement and balls (#29).
+    public static void RemoveColliders(GameObject go)
+    {
+        foreach (Collider c in go.GetComponentsInChildren<Collider>(true))
+        {
+            c.enabled = false;
+            Destroy(c);
         }
     }
 

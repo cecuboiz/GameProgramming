@@ -1,14 +1,14 @@
 using UnityEngine;
 
-// A shot ball: bounces off the side walls and off monsters (damaging them).
-// It disappears after too many bounces, after its life time, or far outside the view.
+// A shot ball: bounces off buildings, cars and trees (#29) and off monsters (damaging them).
+// It disappears after too many bounces, after its life time, or far away from the hero.
 public class Ball : MonoBehaviour
 {
     public float lifeTime = 5f;
     public int maxBounces = 5;
     public int damage = 1;
     public float knockback = 0.6f;
-    public float maxAhead = 17f;   // just past the top of the screen: no hitting monsters we can't see yet
+    public float maxDistance = 32f;   // from the hero: no hitting monsters far off screen
 
     public BallElement element;
 
@@ -30,31 +30,33 @@ public class Ball : MonoBehaviour
 
     void Update()
     {
-        transform.position += direction * speed * Time.deltaTime;
-        BounceOffWalls();
+        float step = speed * Time.deltaTime;
+        Vector3 pos = transform.position;
 
-        Stage stage = Stage.Instance;
-        if (stage != null)
+        // Bounce off solid things in the way.
+        if (Mover.SphereCast(pos, radius, direction, step, null, out RaycastHit hit))
         {
-            float z = transform.position.z;
-            if (z > stage.ScrollZ + maxAhead || z < stage.ScrollZ - 12f)
-                Destroy(gameObject);
-        }
-    }
-
-    void BounceOffWalls()
-    {
-        Stage stage = Stage.Instance;
-        if (stage == null) return;
-
-        Vector3 p = transform.position;
-        float limit = stage.halfWidth - radius;
-        if (Mathf.Abs(p.x) > limit)
-        {
-            direction.x = -direction.x;
-            p.x = Mathf.Sign(p.x) * limit;
-            transform.position = p;
+            pos += direction * hit.distance;
+            Vector3 normal = hit.normal;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.0001f) normal = -direction;
+            normal.Normalize();
+            direction = Vector3.Reflect(direction, normal);
+            direction.y = 0f;
+            direction.Normalize();
+            pos += normal * 0.02f;
+            transform.position = pos;
             Bounced();
+            return;
+        }
+        transform.position = pos + direction * step;
+
+        PlayerController player = PlayerController.Instance;
+        if (player != null)
+        {
+            Vector3 d = transform.position - player.transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > maxDistance * maxDistance) Destroy(gameObject);
         }
     }
 

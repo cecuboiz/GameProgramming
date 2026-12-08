@@ -46,3 +46,9 @@ crashlytics-buildid.txt
 *.unitypackage
 .DS_Store
 Thumbs.db
+
+# City + car packs (#29, Asset Store EULA)
+/[Aa]ssets/CityVoxelPack/
+/[Aa]ssets/CityVoxelPack.meta
+/[Aa]ssets/Nebula - Free low poly car pack/
+/[Aa]ssets/Nebula - Free low poly car pack.meta

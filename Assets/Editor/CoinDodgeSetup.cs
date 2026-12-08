@@ -65,8 +65,9 @@ public static class CoinDodgeSetup
         FxSet fx = BuildEffects();
         fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 0.7f, vignette: 0.3f, saturation: 18f, contrast: 10f);
         fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
-        GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin, fx.deathBlue);
-        GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin, fx.deathRed);
+        // Speeds are for chasing the hero through the city (#29); the hero runs 6 m/s.
+        GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 3.2f, 1f, coin, fx.deathBlue);
+        GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 2.7f, 1.25f, coin, fx.deathRed);
         GameObject turtle = BuildTurtleMonster(coin, fx.deathTurtle);
         GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue, redSlime);
         AssetDatabase.SaveAssets();
@@ -102,6 +103,12 @@ public static class CoinDodgeSetup
                     "\n\nImport 'RPG Monster Duo PBR Polyart' and 'Battle Royale Duo Polyart PBR' from the Asset Store first.", "OK");
                 return false;
             }
+        }
+        if (!CityBuilder.PacksPresent(out string missing))   // the city (#29)
+        {
+            EditorUtility.DisplayDialog("CoinDodge", "Missing asset:\n" + missing +
+                "\n\nImport 'City Voxel Pack' and 'Free low poly car pack' (Nebula) from the Asset Store first.", "OK");
+            return false;
         }
         return true;
     }
@@ -222,7 +229,7 @@ public static class CoinDodgeSetup
         return SavePrefab(root, PrefabDir + "/Coin.prefab");
     }
 
-    static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float homing, float scale, GameObject coinPrefab, GameObject deathEffect)
+    static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float scale, GameObject coinPrefab, GameObject deathEffect)
     {
         var root = new GameObject(name);
         var col = root.AddComponent<SphereCollider>();
@@ -241,7 +248,6 @@ public static class CoinDodgeSetup
         monster.maxHp = hp;
         monster.coinDrop = coins;
         monster.speed = speed;
-        monster.homing = homing;
         monster.coinPrefab = coinPrefab;
         monster.deathEffect = deathEffect;
         monster.deathSound = material != null ? SoundFX.Sound.DeathRed : SoundFX.Sound.DeathBlue;
@@ -268,8 +274,7 @@ public static class CoinDodgeSetup
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 4;
         monster.coinDrop = 3;
-        monster.speed = 1.1f;
-        monster.homing = 0.25f;
+        monster.speed = 2.2f;
         monster.coinPrefab = coinPrefab;
         monster.deathEffect = deathEffect;
         monster.deathSound = SoundFX.Sound.DeathRed;
@@ -301,12 +306,10 @@ public static class CoinDodgeSetup
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 40;
         monster.coinDrop = 12;
-        monster.speed = 1.2f;
-        monster.homing = 0.6f;
+        monster.speed = 2.6f;
         monster.coinPrefab = coinPrefab;
         monster.deathEffect = deathEffect;
         monster.deathSound = SoundFX.Sound.DeathRed;
-        monster.holdAhead = 10f;          // stops near the top of the screen
         monster.knockbackScale = 0.05f;   // balls barely push it
         monster.staggerOnHit = false;     // keeps walking while being hit
 
@@ -531,17 +534,17 @@ public static class CoinDodgeSetup
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
         var cam = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
-        cam.farClipPlane = 200f;
-        cam.transform.position = new Vector3(0, 11f, -8f);
-        cam.transform.rotation = Quaternion.Euler(55, 0, 0);
+        cam.farClipPlane = 250f;
+        cam.transform.position = new Vector3(0, 13f, -7.5f);
+        cam.transform.rotation = Quaternion.Euler(60, 0, 0);
         AddPostProcessing(cam, fx.gamePost);
 
-        // Light fog: monsters appear out of the haze in the distance.
+        // Light city haze far away (#29).
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.66f, 0.78f, 0.88f);
-        RenderSettings.fogStartDistance = 22f;
-        RenderSettings.fogEndDistance = 48f;
+        RenderSettings.fogColor = new Color(0.68f, 0.78f, 0.9f);
+        RenderSettings.fogStartDistance = 45f;
+        RenderSettings.fogEndDistance = 130f;
 
         var light = Object.FindAnyObjectByType<Light>();
         if (light != null)
@@ -550,15 +553,23 @@ public static class CoinDodgeSetup
             light.shadows = LightShadows.Soft;
         }
 
+        // The city (#29): roads, buildings, parks, parked cars.
+        CityBuilder.Result city = CityBuilder.Build();
+
         var stage = new GameObject("Stage").AddComponent<Stage>();
-        stage.groundMaterialA = GetOrCreateMaterial(MaterialDir + "/Track_A.mat", new Color(0.36f, 0.56f, 0.33f));
-        stage.groundMaterialB = GetOrCreateMaterial(MaterialDir + "/Track_B.mat", new Color(0.30f, 0.48f, 0.28f));
-        stage.wallMaterial = GetOrCreateMaterial(MaterialDir + "/Track_Wall.mat", new Color(0.42f, 0.36f, 0.32f));
+        stage.halfSize = CityBuilder.HalfSize;
         stage.followCamera = cam;
+        var map = stage.gameObject.AddComponent<CityMap>();
+        map.halfSize = CityBuilder.HalfSize;
+        map.roadPitch = CityBuilder.Pitch;
+        map.roadHalf = CityBuilder.RoadHalf;
+        map.laneOffset = CityBuilder.LaneOffset;
+        map.carPrefabs = city.carPrefabs;
 
         var player = GameObject.CreatePrimitive(PrimitiveType.Cube);
         player.name = "Player";
-        player.transform.position = new Vector3(0, 0.5f, 0);
+        player.transform.position = new Vector3(0, 0.5f, 0);   // on the middle crossing
+        player.GetComponent<Collider>().isTrigger = true;      // touches monsters / coins, walls are done by Mover
         var rb = player.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         player.AddComponent<CharacterModel>();          // model comes from the chosen hero
@@ -590,9 +601,16 @@ public static class CoinDodgeSetup
         hud.heartsText = CreateText(canvas, "Hearts", "♥ ♥ ♥", 64, new Color(1f, 0.3f, 0.3f), Vector2.zero, new Vector2(600, 90));
         Anchor(hud.heartsText, new Vector2(0, 1), new Vector2(40, -105), TextAnchor.UpperLeft);
         hud.heartsText.supportRichText = true;
-        hud.distanceText = CreateText(canvas, "Distance", "0 m", 54, Color.white, Vector2.zero, new Vector2(600, 80));
-        Anchor(hud.distanceText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
-        foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
+        hud.timeText = CreateText(canvas, "Time", "0:00", 54, Color.white, Vector2.zero, new Vector2(600, 80));
+        Anchor(hud.timeText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
+        foreach (var t in new[] { hud.coinsText, hud.timeText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
+
+        // Car health + speed (while driving) and the "E  DRIVE" hint under the hero (#29)
+        hud.carText = CreateText(canvas, "Car", "CAR", 40, Color.white, Vector2.zero, new Vector2(900, 60));
+        Anchor(hud.carText, new Vector2(0.5f, 0f), new Vector2(0, 130), TextAnchor.LowerCenter);
+        hud.carText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        hud.carText.supportRichText = true;
+        hud.promptText = CreateText(canvas, "Prompt", "", 40, new Color(1f, 0.95f, 0.6f), new Vector2(0, -150), new Vector2(900, 60));
 
         BuildLevelUi(canvas, icons);
         BuildBossUi(canvas);
@@ -603,8 +621,8 @@ public static class CoinDodgeSetup
         // Controls hint at the start of a run (fades out)
         var controls = CreateText(canvas, "Controls Hint", "", 30, new Color(1f, 1f, 1f, 0.9f), Vector2.zero, new Vector2(1100, 50));
         Anchor(controls, new Vector2(1, 1), new Vector2(-40, -115), TextAnchor.UpperRight);   // under the distance
-        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  ESC pause",
-                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  RT auto-aim  ·  START pause", 10f);
+        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  E car  ·  ESC pause",
+                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  Y car  ·  START pause", 10f);
 
         EditorSceneManager.SaveScene(scene, GameScene);
     }
@@ -706,10 +724,10 @@ public static class CoinDodgeSetup
 
         CreateText(box, "Title", "GAME OVER", 120, new Color(1f, 0.3f, 0.25f), new Vector2(0, 320), new Vector2(900, 160));
         screen.newBestText = CreateText(box, "New Best", "NEW BEST!", 58, TitleColor, new Vector2(0, 215), new Vector2(600, 80));
-        screen.statsText = CreateText(box, "Stats", "DISTANCE   0 m", 48, Color.white, new Vector2(0, 40), new Vector2(800, 280));
+        screen.statsText = CreateText(box, "Stats", "SURVIVED   0:00", 48, Color.white, new Vector2(0, 40), new Vector2(800, 280));
         screen.statsText.supportRichText = true;
         screen.statsText.lineSpacing = 1.25f;
-        screen.bestText = CreateText(box, "Best", "BEST   0 m", 40, new Color(0.7f, 0.85f, 1f), new Vector2(0, -150), new Vector2(800, 60));
+        screen.bestText = CreateText(box, "Best", "BEST   0:00", 40, new Color(0.7f, 0.85f, 1f), new Vector2(0, -150), new Vector2(800, 60));
 
         AddButton(box, "RETRY", new Vector2(-215, -265), screen.Retry, new Vector2(390, 95));
         AddButton(box, "MAIN MENU", new Vector2(215, -265), screen.MainMenu, new Vector2(390, 95));
@@ -955,7 +973,8 @@ public static class CoinDodgeSetup
         CreateText(credits, "Body",
             "Game Design & Development\nDAVAASUREN TSERENTOGTOKH\ngithub.com/ZogsooHairhan\n\n" +
             "Heroes: Battle Royale Duo Polyart PBR\n" +
-            "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n\n" +
+            "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n" +
+            "City: City Voxel Pack  ·  Cars: Nebula\n\n" +
             "Made with Unity 6\nAI assistant: Claude (Anthropic)",
             32, Color.white, new Vector2(0, 5), new Vector2(760, 420));
         menu.creditsPanel = credits.gameObject;

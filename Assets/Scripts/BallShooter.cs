@@ -59,7 +59,7 @@ public class BallShooter : MonoBehaviour
     void Update()
     {
         PlayerController player = PlayerController.Instance;
-        if (player != null && player.IsDead)
+        if (player != null && (player.IsDead || player.InCar))   // no shooting while driving (#29)
         {
             if (reticle != null) reticle.Hide();
             return;
@@ -137,11 +137,11 @@ public class BallShooter : MonoBehaviour
     {
         Monster best = null;
         float bestDistance = autoAimRange * autoAimRange;
-        Stage stage = Stage.Instance;
-        foreach (Monster m in FindObjectsByType<Monster>())
+        foreach (Monster m in Monster.Alive)
         {
             if (m.IsDead) continue;
-            if (stage != null && m.transform.position.z > stage.ScrollZ + 16f) continue;   // not on screen yet
+            Vector3 v = cam.WorldToViewportPoint(m.transform.position);   // only monsters on screen
+            if (v.z <= 0f || v.x < 0f || v.x > 1f || v.y < 0f || v.y > 1f) continue;
             float d = (m.transform.position - transform.position).sqrMagnitude;
             if (d < bestDistance) { bestDistance = d; best = m; }
         }
@@ -202,8 +202,13 @@ public class BallShooter : MonoBehaviour
 
         GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ball.name = element == BallElement.Normal ? "Ball" : element + " Ball";
-        ball.transform.position = transform.position + dir * 0.8f;
-        ball.transform.localScale = Vector3.one * ballSize * gunSize * Upgrades.BallSizeMultiplier;
+        float size = ballSize * gunSize * Upgrades.BallSizeMultiplier;
+        // Start in front of the hero, but not inside a wall the hero is standing at (#29).
+        float ahead = 0.8f;
+        if (Mover.SphereCast(transform.position, size / 2f, dir, ahead, transform, out RaycastHit wall))
+            ahead = Mathf.Max(0f, wall.distance - 0.05f);
+        ball.transform.position = transform.position + dir * ahead;
+        ball.transform.localScale = Vector3.one * size;
         ball.GetComponent<Collider>().isTrigger = true;
         Color color = BallElements.BallColor(element, ballColor);
         Material mat = ball.GetComponent<Renderer>().material;

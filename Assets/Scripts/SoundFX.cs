@@ -5,7 +5,8 @@ using UnityEngine;
 public class SoundFX : MonoBehaviour
 {
     // New sounds go at the end: monsters store their death sound as a number.
-    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp, Fire, Ice, Zap, Poison, BossRoar, Block }
+    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp, Fire, Ice, Zap, Poison, BossRoar, Block,
+                       CarDoor, Crash, Explosion }
 
     public static SoundFX Instance { get; private set; }
 
@@ -27,6 +28,9 @@ public class SoundFX : MonoBehaviour
     public AudioClip poison;
     public AudioClip bossRoar;
     public AudioClip block;
+    public AudioClip carDoor;     // #29
+    public AudioClip crash;
+    public AudioClip explosion;
 
     const int Voices = 10;            // how many sounds can overlap
     const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
@@ -68,6 +72,9 @@ public class SoundFX : MonoBehaviour
             poison != null ? poison : Sweep("Poison", 0.18f, 260f, 420f, Wave.Sine, 0.1f, 0.4f, vibrato: 25f), // bubble
             bossRoar != null ? bossRoar : Sweep("BossRoar", 0.9f, 150f, 55f, Wave.Square, 0.45f, 0.6f, vibrato: 14f), // growl
             block != null ? block : Sweep("Block", 0.09f, 2400f, 1700f, Wave.Square, 0.15f, 0.22f),              // shell clink
+            carDoor != null ? carDoor : Sweep("CarDoor", 0.12f, 140f, 70f, Wave.Square, 0.5f, 0.5f),              // thunk
+            crash != null ? crash : Sweep("Crash", 0.35f, 300f, 60f, Wave.Square, 0.8f, 0.55f),                  // metal bang
+            explosion != null ? explosion : Sweep("Explosion", 1.1f, 120f, 30f, Wave.Sine, 0.85f, 0.75f),        // big boom
         };
         lastPlayed = new float[clips.Length];
         for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;
@@ -93,6 +100,26 @@ public class SoundFX : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ synthesis
+
+    static AudioClip engineLoop;
+
+    // A rumbling engine that loops without a click; the car changes its pitch with the speed (#29).
+    public static AudioClip EngineLoop()
+    {
+        if (engineLoop != null) return engineLoop;
+        int period = Mathf.RoundToInt(Rate / 55f);     // samples per wave (~55 Hz)
+        int count = period * 20;                         // exactly 20 waves: loops cleanly
+        float[] data = new float[count];
+        for (int i = 0; i < count; i++)
+        {
+            float phase = 2f * Mathf.PI * i / period;
+            float s = Mathf.Sin(phase) * 0.5f + Mathf.Sin(phase * 2f) * 0.3f + Mathf.Sin(phase * 3f) * 0.15f;
+            float pulse = 0.75f + 0.25f * Mathf.Sin(phase * 0.5f);   // "brum-brum"
+            data[i] = s * pulse * 0.5f;
+        }
+        engineLoop = MakeClip("Engine", data);
+        return engineLoop;
+    }
 
     enum Wave { Sine, Square, Triangle }
 
