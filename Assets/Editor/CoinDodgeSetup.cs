@@ -68,7 +68,10 @@ public static class CoinDodgeSetup
         GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, weapons, blue, red, boss, fx);
+        CardIcons icons = CardIconBuilder.Build(weapons);
+        AssetDatabase.SaveAssets();
+
+        BuildGameScene(roster, weapons, icons, blue, red, boss, fx);
         BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
@@ -482,7 +485,7 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ game scene
 
-    static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, GameObject blue, GameObject red, GameObject boss, FxSet fx)
+    static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, CardIcons icons, GameObject blue, GameObject red, GameObject boss, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -549,7 +552,7 @@ public static class CoinDodgeSetup
         Anchor(hud.distanceText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
         foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
 
-        BuildLevelUi(canvas);
+        BuildLevelUi(canvas, icons);
         BuildBossUi(canvas);
         BuildPauseUi(canvas);
         BuildGameOverUi(canvas);
@@ -667,7 +670,18 @@ public static class CoinDodgeSetup
     }
 
     // XP bar + "LV n" at the bottom, and the hidden LEVEL UP panel with 3 card buttons.
-    static void BuildLevelUi(Transform canvas)
+    static Image CreateIcon(Transform parent, string name, Vector2 position, float size)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        SetRect(go.GetComponent<RectTransform>(), position, new Vector2(size, size));
+        var image = go.GetComponent<Image>();
+        image.preserveAspect = true;
+        image.raycastTarget = false;   // clicks go to the card button
+        return image;
+    }
+
+    static void BuildLevelUi(Transform canvas, CardIcons icons)
     {
         var level = canvas.gameObject.AddComponent<LevelSystem>();
         Sprite sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
@@ -701,9 +715,22 @@ public static class CoinDodgeSetup
         Anchor(level.levelText, new Vector2(0.5f, 0f), new Vector2(0, 72), TextAnchor.LowerCenter);
         level.levelText.rectTransform.pivot = new Vector2(0.5f, 0f);
 
-        level.ballsText = CreateText(canvas, "Balls", "BALLS: NORMAL", 40, Color.white, Vector2.zero, new Vector2(900, 70));
-        Anchor(level.ballsText, new Vector2(0, 0), new Vector2(40, 30), TextAnchor.LowerLeft);
+        level.ballsText = CreateText(canvas, "Balls", "BALLS: NORMAL", 36, Color.white, Vector2.zero, new Vector2(900, 60));
+        Anchor(level.ballsText, new Vector2(0, 0), new Vector2(40, 120), TextAnchor.LowerLeft);
         level.ballsText.supportRichText = true;
+
+        // Bottom left: picture of the gun + owned ball types (#25)
+        level.icons = icons;
+        level.ownedIcons = new Image[5];
+        for (int i = 0; i < level.ownedIcons.Length; i++)
+        {
+            var slot = CreateIcon(canvas, "Owned Icon " + (i + 1), Vector2.zero, 84f);
+            var rt = slot.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(36 + 92 * i, 26);
+            slot.enabled = false;
+            level.ownedIcons[i] = slot;
+        }
 
         // Level-up panel: dark overlay over the whole screen
         var panel = CreateEmptyPanel(canvas, "Level Up Panel");
@@ -718,20 +745,22 @@ public static class CoinDodgeSetup
         level.cardTitles = new Text[3];
         level.cardDescriptions = new Text[3];
         level.cardLevels = new Text[3];
+        level.cardIcons = new Image[3];
         for (int i = 0; i < 3; i++)
         {
-            var button = AddButton(panel, "Card " + (i + 1), new Vector2(-480 + 480 * i, -40), null, new Vector2(420, 500));
+            var button = AddButton(panel, "Card " + (i + 1), new Vector2(-480 + 480 * i, -60), null, new Vector2(420, 560));
             Object.DestroyImmediate(button.GetComponentInChildren<Text>().gameObject);   // our own texts below
             UnityEventTools.AddIntPersistentListener(button.onClick, new UnityAction<int>(level.Choose), i);
 
             var card = button.transform;
             level.cardButtons[i] = button;
-            level.cardTitles[i] = CreateText(card, "Title", "TITLE", 46, TitleColor, new Vector2(0, 160), new Vector2(380, 80));
-            var desc = CreateText(card, "Description", "Description", 34, Color.white, new Vector2(0, 20), new Vector2(370, 180));
+            level.cardTitles[i] = CreateText(card, "Title", "TITLE", 44, TitleColor, new Vector2(0, 218), new Vector2(380, 80));
+            level.cardIcons[i] = CreateIcon(card, "Icon", new Vector2(0, 100), 160f);
+            var desc = CreateText(card, "Description", "Description", 32, Color.white, new Vector2(0, -50), new Vector2(380, 130));
             desc.horizontalOverflow = HorizontalWrapMode.Wrap;
             level.cardDescriptions[i] = desc;
-            level.cardLevels[i] = CreateText(card, "Level", "NEW!", 38, new Color(0.5f, 1f, 0.6f), new Vector2(0, -130), new Vector2(380, 70));
-            CreateText(card, "Key", "[" + (i + 1) + "]", 32, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -205), new Vector2(200, 60));
+            level.cardLevels[i] = CreateText(card, "Level", "NEW!", 36, new Color(0.5f, 1f, 0.6f), new Vector2(0, -165), new Vector2(380, 70));
+            CreateText(card, "Key", "[" + (i + 1) + "]", 30, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -232), new Vector2(200, 60));
         }
 
         panel.gameObject.SetActive(false);

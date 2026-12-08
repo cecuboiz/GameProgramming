@@ -31,6 +31,17 @@ public static class BallElements
         }
     }
 
+    public static Upgrades.Card CardFor(BallElement element)
+    {
+        switch (element)
+        {
+            case BallElement.Fire: return Upgrades.Card.FireBall;
+            case BallElement.Ice: return Upgrades.Card.IceBall;
+            case BallElement.Lightning: return Upgrades.Card.LightningBall;
+            default: return Upgrades.Card.PoisonBall;
+        }
+    }
+
     public static bool IsBallCard(Upgrades.Card card)
     {
         return card == Upgrades.Card.FireBall || card == Upgrades.Card.IceBall

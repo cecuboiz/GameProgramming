@@ -16,6 +16,8 @@ public class LevelSystem : MonoBehaviour
     public Text levelText;
     public RectTransform xpFill;          // its anchorMax.x is the bar fill (0..1)
     public Text ballsText;                // which ball types we shoot, e.g. "BALLS: FIRE ICE"
+    public CardIcons icons;               // pictures for the cards (#25)
+    public Image[] ownedIcons;            // bottom left: gun + owned ball types
 
     [Header("Level-up panel")]
     public GameObject panel;
@@ -23,6 +25,7 @@ public class LevelSystem : MonoBehaviour
     public Text[] cardTitles;
     public Text[] cardDescriptions;
     public Text[] cardLevels;
+    public Image[] cardIcons;
 
     public int Level { get; private set; } = 1;
 
@@ -65,6 +68,7 @@ public class LevelSystem : MonoBehaviour
 
         if (levelText != null) levelText.text = "LV " + Level;
         if (ballsText != null) ballsText.text = BallsLabel();
+        UpdateOwnedIcons();
         if (xpFill != null)
         {
             float fill = Mathf.Clamp01((xp - levelStartXp) / (float)(nextLevelXp - levelStartXp));
@@ -100,6 +104,12 @@ public class LevelSystem : MonoBehaviour
             int level = Upgrades.Level(info.card);
             cardTitles[i].text = info.title;
             cardDescriptions[i].text = info.description;
+            if (cardIcons != null && i < cardIcons.Length && cardIcons[i] != null)
+            {
+                Sprite sprite = icons != null ? icons.Get(info.card) : null;
+                cardIcons[i].sprite = sprite;
+                cardIcons[i].enabled = sprite != null;
+            }
             cardLevels[i].text = info.IsWeapon ? "NEW WEAPON"
                                : level == 0 ? "NEW!" : "Lv " + level + "  →  " + (level + 1);
         }
@@ -109,6 +119,24 @@ public class LevelSystem : MonoBehaviour
         panel.SetActive(true);
         SoundFX.Play(SoundFX.Sound.LevelUp, 0f);
         Debug.Log("LEVEL UP! Level " + Level);
+    }
+
+    // Gun picture first, then one picture per owned ball type.
+    void UpdateOwnedIcons()
+    {
+        if (ownedIcons == null || ownedIcons.Length == 0 || icons == null) return;
+        var cards = new System.Collections.Generic.List<Upgrades.Card>();
+        cards.Add(Upgrades.Card.WeaponPistol + Upgrades.WeaponIndex);
+        foreach (BallElement e in BallElements.Owned()) cards.Add(BallElements.CardFor(e));
+
+        for (int i = 0; i < ownedIcons.Length; i++)
+        {
+            Image slot = ownedIcons[i];
+            if (slot == null) continue;
+            Sprite sprite = i < cards.Count ? icons.Get(cards[i]) : null;
+            if (slot.sprite != sprite) slot.sprite = sprite;
+            slot.enabled = sprite != null;
+        }
     }
 
     string BallsLabel()
