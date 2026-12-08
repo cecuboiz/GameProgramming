@@ -64,6 +64,14 @@ public class Monster : MonoBehaviour
         if (look != null) look.PlayHit();
     }
 
+    // Thrown back without damage (e.g. after it hit the hero).
+    public void Push(Vector3 push)
+    {
+        if (IsDead) return;
+        push.y = 0;
+        transform.position += push;
+    }
+
     void Die()
     {
         IsDead = true;

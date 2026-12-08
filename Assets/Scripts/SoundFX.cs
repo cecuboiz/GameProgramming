@@ -4,7 +4,8 @@ using UnityEngine;
 // Any sound can be replaced by dropping a real AudioClip into its slot in the Inspector.
 public class SoundFX : MonoBehaviour
 {
-    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click }
+    // New sounds go at the end: monsters store their death sound as a number.
+    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt }
 
     public static SoundFX Instance { get; private set; }
 
@@ -18,6 +19,7 @@ public class SoundFX : MonoBehaviour
     public AudioClip deathRed;
     public AudioClip playerDie;
     public AudioClip click;
+    public AudioClip hurt;
 
     const int Voices = 10;            // how many sounds can overlap
     const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
@@ -50,6 +52,7 @@ public class SoundFX : MonoBehaviour
             deathRed != null ? deathRed : Sweep("DeathRed", 0.32f, 400f, 80f, Wave.Square, 0.25f, 0.45f),
             playerDie != null ? playerDie : Sweep("PlayerDie", 0.8f, 460f, 60f, Wave.Triangle, 0.05f, 0.7f, vibrato: 9f),
             click != null ? click : Sweep("Click", 0.045f, 1300f, 900f, Wave.Sine, 0f, 0.35f),
+            hurt != null ? hurt : Sweep("Hurt", 0.28f, 320f, 140f, Wave.Square, 0.2f, 0.5f, vibrato: 30f),
         };
         lastPlayed = new float[clips.Length];
         for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;

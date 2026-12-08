@@ -437,6 +437,9 @@ public static class CoinDodgeSetup
         canvas.gameObject.AddComponent<DamageNumbers>();
         hud.coinsText = CreateText(canvas, "Coins", "COINS  0", 54, TitleColor, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.coinsText, new Vector2(0, 1), new Vector2(40, -30), TextAnchor.UpperLeft);
+        hud.heartsText = CreateText(canvas, "Hearts", "♥ ♥ ♥", 64, new Color(1f, 0.3f, 0.3f), Vector2.zero, new Vector2(600, 90));
+        Anchor(hud.heartsText, new Vector2(0, 1), new Vector2(40, -105), TextAnchor.UpperLeft);
+        hud.heartsText.supportRichText = true;
         hud.distanceText = CreateText(canvas, "Distance", "0 m", 54, Color.white, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.distanceText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
         hud.gameOverText = CreateText(canvas, "Game Over", "GAME OVER", 130, new Color(1f, 0.3f, 0.25f), new Vector2(0, 60), new Vector2(1200, 200));

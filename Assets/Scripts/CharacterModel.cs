@@ -129,6 +129,14 @@ public class CharacterModel : MonoBehaviour
         model.localScale = Vector3.one * modelScale * (1f + 0.25f * punch);
     }
 
+    // Hide / show the model (used for blinking while invincible).
+    public void SetVisible(bool visible)
+    {
+        if (renderers == null) return;
+        foreach (Renderer r in renderers)
+            if (r != null) r.enabled = visible;
+    }
+
     public void FaceDirection(Vector3 direction)
     {
         direction.y = 0;
