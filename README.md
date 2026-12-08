@@ -2,6 +2,8 @@
 
 Unity 6 (6000.6.11f1, URP) 3D 액션 게임 — 영웅을 골라 앞으로 나아가며, 멀리서 몰려오는 파랑·빨강 슬라임을 공으로 쓰러뜨리고 코인을 모은다.
 
+만든 사람: **DAVAASUREN TSERENTOGTOKH** · GitHub [ZogsooHairhan](https://github.com/ZogsooHairhan)
+
 AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해서, 업그레이드를 하나씩 커밋으로 추가하는 기말 프로젝트입니다.
 
 ## 현재 게임

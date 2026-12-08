@@ -398,7 +398,7 @@ public static class CoinDodgeSetup
         // Credits
         var credits = CreateBoxPanel(canvas, "Credits Panel", "CREDITS", menu);
         CreateText(credits, "Body",
-            "Game Design & Development\n(your name)\n\n" +
+            "Game Design & Development\nDAVAASUREN TSERENTOGTOKH\ngithub.com/ZogsooHairhan\n\n" +
             "Heroes: Battle Royale Duo Polyart PBR\n" +
             "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n\n" +
             "Made with Unity 6\nAI assistant: Claude (Anthropic)",
