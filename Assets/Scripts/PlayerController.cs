@@ -4,7 +4,11 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     public float speed = 0.1f; // distance per frame
-    int score = 0;
+
+    void Start()
+    {
+        ScoreManager.StartRound(FindObjectsByType<Coin>().Length);
+    }
 
     void Update()
     {
@@ -15,16 +19,17 @@ public class PlayerController : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.GetComponent<Coin>() != null)
+        Coin coin = other.GetComponent<Coin>();
+        if (coin != null)
         {
-            score++;
-            Debug.Log("Score: " + score);
+            ScoreManager.AddCoin(coin.value);
             Destroy(other.gameObject);
         }
 
         if (other.GetComponent<EnemyFollow>() != null)
         {
             Debug.Log("Game Over");
+            ScoreManager.ResetScore();
             transform.position = new Vector3(0, 0.5f, 0);
         }
     }
