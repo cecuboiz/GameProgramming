@@ -24,17 +24,43 @@ public class MonsterSpawner : MonoBehaviour
     public float redChanceMax = 0.5f;
     public float redChancePerMeter = 0.003f;
 
+    [Header("Boss (#23)")]
+    public GameObject boss;
+    public float bossEvery = 300f;        // meters between bosses
+    public int bossBaseHp = 40;
+    public int bossHpPerNumber = 30;      // each next boss is tougher
+    public int bossBaseCoins = 12;
+    public int bossCoinsPerNumber = 6;
+
     float nextWaveTime;
+    float nextBossZ;
+    int bossCount;
 
     void Start()
     {
         nextWaveTime = Time.time + firstWaveDelay;
+        nextBossZ = bossEvery;
     }
 
     void Update()
     {
         Stage stage = Stage.Instance;
-        if (stage == null || !stage.Scrolling) return;
+        if (stage == null) return;
+
+        // No normal waves during a boss fight.
+        if (Boss.Current != null)
+        {
+            nextWaveTime = Time.time + firstWaveDelay;   // short break after the boss
+            return;
+        }
+        if (!stage.Scrolling) return;
+        if (boss != null && stage.ScrollZ >= nextBossZ)
+        {
+            SpawnBoss(stage);
+            nextBossZ += bossEvery;
+            return;
+        }
+
         if (Time.time < nextWaveTime) return;
 
         SpawnWave(stage);
@@ -67,5 +93,21 @@ public class MonsterSpawner : MonoBehaviour
             Vector3 pos = new Vector3(lanes[i], 0.5f, stage.ScrollZ + spawnAhead + Random.Range(0f, 2f));
             Instantiate(prefab, pos, Quaternion.identity);
         }
+    }
+
+    void SpawnBoss(Stage stage)
+    {
+        bossCount++;
+        Vector3 pos = new Vector3(0f, 0.5f, stage.ScrollZ + spawnAhead);
+        GameObject go = Instantiate(boss, pos, Quaternion.identity);
+
+        // Set before the monster's Start() reads them.
+        Monster m = go.GetComponent<Monster>();
+        m.maxHp = bossBaseHp + bossHpPerNumber * (bossCount - 1);
+        m.coinDrop = bossBaseCoins + bossCoinsPerNumber * (bossCount - 1);
+        Boss b = go.GetComponent<Boss>();
+        b.Number = bossCount;
+        if (bossCount > 1) b.displayName += "  Lv " + bossCount;
+        Debug.Log($"BOSS {bossCount} incoming! HP {m.maxHp}");
     }
 }

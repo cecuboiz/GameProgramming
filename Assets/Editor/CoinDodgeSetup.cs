@@ -17,7 +17,8 @@ public static class CoinDodgeSetup
     // Asset Store packs (imported by hand, not in git)
     const string MonsterPack = "Assets/RPG Monster DUO PBR Polyart/";
     const string SlimePrefab = MonsterPack + "Prefabs/PolyartDefault/SlimePolyart.prefab";
-    const string SlimeMaterial = MonsterPack + "Materials/PolyartDefault.mat";
+    const string TurtlePrefab = MonsterPack + "Prefabs/PolyartDefault/TurtleShellPolyart.prefab";
+    const string SlimeMaterial =MonsterPack + "Materials/PolyartDefault.mat";
     const string PolyartAlbedo = MonsterPack + "Textures/Albedo.png";
     const string PolyartEmission = MonsterPack + "Textures/Emission.png";
     const string HeroPack = "Assets/BattleRoyaleDuoPAPBR/";
@@ -59,9 +60,10 @@ public static class CoinDodgeSetup
         fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
         GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin, fx.deathBlue);
         GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin, fx.deathRed);
+        GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, blue, red, fx);
+        BuildGameScene(roster, blue, red, boss, fx);
         BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
@@ -185,12 +187,48 @@ public static class CoinDodgeSetup
         return SavePrefab(root, PrefabDir + "/" + name + ".prefab");
     }
 
+    // Boss (#23): a giant turtle. HP and coins are set by the spawner (later bosses are tougher).
+    static GameObject BuildBossPrefab(GameObject coinPrefab, GameObject deathEffect, GameObject minion)
+    {
+        const float scale = 1.9f;
+        var root = new GameObject("Monster_Boss_Turtle");
+        var col = root.AddComponent<SphereCollider>();
+        col.isTrigger = true;
+        col.radius = 0.5f * scale;
+        var rb = root.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        var look = root.AddComponent<CharacterModel>();
+        look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
+        look.modelScale = scale;
+        look.turnSpeed = 6f;
+
+        var monster = root.AddComponent<Monster>();
+        monster.maxHp = 40;
+        monster.coinDrop = 12;
+        monster.speed = 1.2f;
+        monster.homing = 0.6f;
+        monster.coinPrefab = coinPrefab;
+        monster.deathEffect = deathEffect;
+        monster.deathSound = SoundFX.Sound.DeathRed;
+        monster.holdAhead = 10f;          // stops near the top of the screen
+        monster.knockbackScale = 0.05f;   // balls barely push it
+        monster.staggerOnHit = false;     // keeps walking while being hit
+
+        var boss = root.AddComponent<Boss>();
+        boss.minionPrefab = minion;
+
+        return SavePrefab(root, PrefabDir + "/Monster_Boss_Turtle.prefab");
+    }
+
     // ------------------------------------------------------------------ effects (#13)
 
     class FxSet
     {
         public GameObject hitSpark, coinSparkle, deathBlue, deathRed;
         public GameObject fireBurst, iceBurst, poisonBurst;   // ball types (#20)
+        public GameObject deathBoss;                          // boss (#23)
         public Material flash;
         public VolumeProfile gamePost, menuPost;
     }
@@ -282,6 +320,8 @@ public static class CoinDodgeSetup
                 count: 14, speed: new Vector2(1.5f, 4f), size: new Vector2(0.08f, 0.18f), life: 0.5f, gravity: 1f, material: particle),
             poisonBurst = BuildBurst("FX_Poison", new Color(0.55f, 1f, 0.25f), new Color(0.2f, 0.6f, 0.1f),
                 count: 12, speed: new Vector2(0.8f, 2f), size: new Vector2(0.1f, 0.22f), life: 0.8f, gravity: -0.5f, material: particle),
+            deathBoss = BuildBurst("FX_Death_Boss", new Color(0.45f, 0.75f, 0.3f), new Color(1f, 0.85f, 0.3f),
+                count: 80, speed: new Vector2(4f, 11f), size: new Vector2(0.2f, 0.5f), life: 1.3f, gravity: 1.5f, material: particle),
         };
     }
 
@@ -388,7 +428,7 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ game scene
 
-    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red, FxSet fx)
+    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red, GameObject boss, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -430,6 +470,7 @@ public static class CoinDodgeSetup
         var spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
         spawner.blueMonster = blue;
         spawner.redMonster = red;
+        spawner.boss = boss;
 
         var effects = new GameObject("Effects").AddComponent<Effects>();
         effects.hitSpark = fx.hitSpark;
@@ -455,11 +496,52 @@ public static class CoinDodgeSetup
         foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
 
         BuildLevelUi(canvas);
+        BuildBossUi(canvas);
         BuildPauseUi(canvas);
         BuildGameOverUi(canvas);
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));   // card buttons need it
 
         EditorSceneManager.SaveScene(scene, GameScene);
+    }
+
+    // Boss HP bar (top center) and the "BOSS INCOMING!" warning.
+    static void BuildBossUi(Transform canvas)
+    {
+        var bar = canvas.gameObject.AddComponent<BossBar>();
+        Sprite sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+        var rootGo = new GameObject("Boss Bar", typeof(RectTransform));
+        rootGo.transform.SetParent(canvas, false);
+        var root = rootGo.GetComponent<RectTransform>();
+        root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 1f);
+        root.anchoredPosition = new Vector2(0, -25);
+        root.sizeDelta = new Vector2(820, 120);
+        bar.root = rootGo;
+
+        bar.nameText = CreateText(rootGo.transform, "Name", "GIANT TURTLE", 44, new Color(1f, 0.45f, 0.35f), new Vector2(0, 30), new Vector2(800, 60));
+
+        var backGo = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        backGo.transform.SetParent(rootGo.transform, false);
+        SetRect(backGo.GetComponent<RectTransform>(), new Vector2(0, -28), new Vector2(800, 36));
+        var back = backGo.GetComponent<Image>();
+        back.sprite = sprite;
+        back.type = Image.Type.Sliced;
+        back.color = new Color(0f, 0f, 0f, 0.7f);
+
+        var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillGo.transform.SetParent(backGo.transform, false);
+        var fill = fillGo.GetComponent<RectTransform>();
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = Vector2.one;
+        fill.offsetMin = new Vector2(3, 3);
+        fill.offsetMax = new Vector2(-3, -3);
+        var fillImage = fillGo.GetComponent<Image>();
+        fillImage.sprite = sprite;
+        fillImage.type = Image.Type.Sliced;
+        fillImage.color = new Color(0.95f, 0.25f, 0.2f);
+        bar.fill = fill;
+
+        bar.warningText = CreateText(canvas, "Boss Warning", "BOSS INCOMING!", 100, new Color(1f, 0.25f, 0.2f), new Vector2(0, 170), new Vector2(1400, 150));
     }
 
     // Hidden PAUSE menu (Esc / P): RESUME, RESTART, MAIN MENU and a volume slider.

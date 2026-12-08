@@ -13,7 +13,13 @@ public class Monster : MonoBehaviour
     public SoundFX.Sound deathSound = SoundFX.Sound.DeathBlue;
     public float despawnBehind = 12f; // removed once this far behind the view
 
+    [Header("Boss options")]
+    public float holdAhead = 0f;        // > 0: stop at this distance ahead of the view and only move sideways
+    public float knockbackScale = 1f;   // 0 = balls can't push it
+    public bool staggerOnHit = true;    // play the hit animation on every hit
+
     public bool IsDead { get; private set; }
+    public int Hp { get { return hp; } }
     int hp;
     CharacterModel look;
 
@@ -42,7 +48,19 @@ public class Monster : MonoBehaviour
             dir.x = Mathf.Clamp(dx, -1f, 1f) * homing;
         }
         bool slowed = Time.time < slowUntil;
-        transform.position += dir.normalized * speed * (slowed ? slowFactor : 1f) * Time.deltaTime;
+        float currentSpeed = speed * (slowed ? slowFactor : 1f);
+        Stage holdStage = Stage.Instance;
+        float holdZ = holdStage != null ? holdStage.ScrollZ + holdAhead : 0f;
+        if (holdAhead > 0f && holdStage != null && transform.position.z <= holdZ + 0.01f)
+        {
+            // At the hold line: slide sideways toward the player, walk back up if pushed past the line.
+            dir.z = Mathf.Clamp(holdZ - transform.position.z, 0f, 1f);
+            transform.position += dir * currentSpeed * Time.deltaTime;
+        }
+        else
+        {
+            transform.position += dir.normalized * currentSpeed * Time.deltaTime;
+        }
         UpdatePoison();
         if (IsDead) return;   // the poison may have killed it
 
@@ -84,8 +102,8 @@ public class Monster : MonoBehaviour
 
         if (!silent) SoundFX.Play(SoundFX.Sound.Hit);
         push.y = 0;
-        transform.position += push;
-        if (look != null && !silent) look.PlayHit();
+        transform.position += push * knockbackScale;
+        if (look != null && !silent && staggerOnHit) look.PlayHit();
     }
 
     // Ice: walk at factor x speed for a while (the stronger slow wins).

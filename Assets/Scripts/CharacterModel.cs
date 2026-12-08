@@ -176,6 +176,14 @@ public class CharacterModel : MonoBehaviour
         Play(hitState, true);
     }
 
+    // Any other animation (e.g. a boss taunt); walking resumes after duration.
+    public void PlayAction(string state, float duration)
+    {
+        if (model == null || dead) return;
+        hitUntil = Time.time + duration;
+        Play(state, true);
+    }
+
     public void PlayDie()
     {
         if (model == null || dead) return;
