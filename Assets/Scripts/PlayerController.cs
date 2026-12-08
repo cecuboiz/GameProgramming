@@ -33,6 +33,7 @@ public class PlayerController : MonoBehaviour
 
         float currentSpeed = IsRunning ? speed * runMultiplier : speed;
         transform.Translate(h * currentSpeed, 0, v * currentSpeed);
+        transform.position = Arena.Clamp(transform.position, 0.5f); // stay inside the walls
     }
 
     void UpdateStamina()

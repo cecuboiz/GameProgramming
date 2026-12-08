@@ -15,6 +15,6 @@ public class EnemyFollow : MonoBehaviour
     public void Knockback(Vector3 push)
     {
         push.y = 0;
-        transform.position += push;
+        transform.position = Arena.Clamp(transform.position + push, 0.5f);
     }
 }
