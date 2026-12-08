@@ -99,7 +99,7 @@ MonoBehaviour:
   modelPrefab: {fileID: 6753617674297473082, guid: 24a0663f813d4beb91fc0c6b1e8fef36, type: 3}
   modelScale: 1.9
   modelOffset: {x: 0, y: -0.5, z: 0}
-  materialOverride: {fileID: 0}
+  materialOverride: {fileID: 2100000, guid: afecf0bf2ef2edb418a2071f87a327d9, type: 2}
   turnSpeed: 6
   idleState: IdleBattle
   moveState: WalkFWD
