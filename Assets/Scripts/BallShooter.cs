@@ -8,6 +8,9 @@ public class BallShooter : MonoBehaviour
     public float ballSize = 0.4f;
     public Color ballColor = new Color(1f, 0.85f, 0.1f); // yellow, so it stands out on the floor
     public float ballGlow = 1.6f;                         // emission strength (bloom makes it shine)
+    public int damage = 1;
+    public int maxBounces = 5;
+    public float multiShotSpread = 10f;                   // degrees between balls of one Multi Shot
 
     float nextFireTime;
     Camera cam;
@@ -21,6 +24,7 @@ public class BallShooter : MonoBehaviour
     {
         PlayerController player = PlayerController.Instance;
         if (player != null && player.IsDead) return;
+        if (Time.timeScale == 0f || LevelSystem.IsChoosing) return;   // paused / picking a card
 
         if (Input.GetMouseButton(0) && Time.time >= nextFireTime)
         {
@@ -29,10 +33,20 @@ public class BallShooter : MonoBehaviour
             {
                 CharacterModel look = GetComponent<CharacterModel>();
                 if (look != null) look.FaceDirection(dir);
-                Fire(dir);
-                nextFireTime = Time.time + fireRate;
+                FireVolley(dir);
+                nextFireTime = Time.time + fireRate * Upgrades.FireIntervalMultiplier;
             }
         }
+    }
+
+    // One ball, or a fan of balls with the Multi Shot upgrade.
+    void FireVolley(Vector3 dir)
+    {
+        int count = 1 + Upgrades.ExtraBalls;
+        float start = -multiShotSpread * (count - 1) / 2f;
+        for (int i = 0; i < count; i++)
+            Fire(Quaternion.Euler(0f, start + multiShotSpread * i, 0f) * dir);
+        SoundFX.Play(SoundFX.Sound.Shoot);
     }
 
     // Ray from the camera through the mouse, hitting the flat plane at the player's height.
@@ -56,7 +70,7 @@ public class BallShooter : MonoBehaviour
         GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ball.name = "Ball";
         ball.transform.position = transform.position + dir * 0.8f;
-        ball.transform.localScale = Vector3.one * ballSize;
+        ball.transform.localScale = Vector3.one * ballSize * Upgrades.BallSizeMultiplier;
         ball.GetComponent<Collider>().isTrigger = true;
         Material mat = ball.GetComponent<Renderer>().material;
         mat.color = ballColor;
@@ -66,7 +80,7 @@ public class BallShooter : MonoBehaviour
         Rigidbody rb = ball.AddComponent<Rigidbody>();
         rb.isKinematic = true;
 
-        ball.AddComponent<Ball>().Init(dir, ballSpeed);
-        SoundFX.Play(SoundFX.Sound.Shoot);
+        ball.AddComponent<Ball>().Init(dir, ballSpeed * Upgrades.BallSpeedMultiplier,
+                                       damage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces);
     }
 }

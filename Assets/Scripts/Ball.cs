@@ -14,10 +14,12 @@ public class Ball : MonoBehaviour
     float radius;
     int bounces;
 
-    public void Init(Vector3 dir, float spd)
+    public void Init(Vector3 dir, float spd, int dmg, int bounceLimit)
     {
         direction = dir;
         speed = spd;
+        damage = dmg;
+        maxBounces = bounceLimit;
         radius = transform.localScale.x / 2f;
         Destroy(gameObject, lifeTime);
     }

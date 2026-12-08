@@ -5,7 +5,7 @@ using UnityEngine;
 public class SoundFX : MonoBehaviour
 {
     // New sounds go at the end: monsters store their death sound as a number.
-    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt }
+    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp }
 
     public static SoundFX Instance { get; private set; }
 
@@ -20,6 +20,7 @@ public class SoundFX : MonoBehaviour
     public AudioClip playerDie;
     public AudioClip click;
     public AudioClip hurt;
+    public AudioClip levelUp;
 
     const int Voices = 10;            // how many sounds can overlap
     const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
@@ -53,6 +54,8 @@ public class SoundFX : MonoBehaviour
             playerDie != null ? playerDie : Sweep("PlayerDie", 0.8f, 460f, 60f, Wave.Triangle, 0.05f, 0.7f, vibrato: 9f),
             click != null ? click : Sweep("Click", 0.045f, 1300f, 900f, Wave.Sine, 0f, 0.35f),
             hurt != null ? hurt : Sweep("Hurt", 0.28f, 320f, 140f, Wave.Square, 0.2f, 0.5f, vibrato: 30f),
+            levelUp != null ? levelUp : Notes("LevelUp", new[] { 523.25f, 659.25f, 783.99f, 1046.5f },   // C5 E5 G5 C6
+                                              new[] { 0.08f, 0.08f, 0.08f, 0.4f }, 0.35f),
         };
         lastPlayed = new float[clips.Length];
         for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;
@@ -120,9 +123,15 @@ public class SoundFX : MonoBehaviour
     // Two bright notes going up, with a soft overtone: "ding-ding".
     static AudioClip CoinChime()
     {
-        float[] notes = { 1046.5f, 1568f };   // C6, G6
-        float[] lengths = { 0.06f, 0.18f };
-        int total = Mathf.CeilToInt((lengths[0] + lengths[1]) * Rate);
+        return Notes("Coin", new[] { 1046.5f, 1568f }, new[] { 0.06f, 0.18f }, 0.4f);   // C6, G6
+    }
+
+    // A short melody: each note is a sine with a soft overtone and its own fade.
+    static AudioClip Notes(string name, float[] notes, float[] lengths, float gain)
+    {
+        float seconds = 0f;
+        foreach (float l in lengths) seconds += l;
+        int total = Mathf.CeilToInt(seconds * Rate);
         float[] data = new float[total];
 
         int offset = 0;
@@ -134,11 +143,11 @@ public class SoundFX : MonoBehaviour
             {
                 phase += 2f * Mathf.PI * notes[n] / Rate;
                 float sample = Mathf.Sin(phase) * 0.8f + Mathf.Sin(phase * 2f) * 0.2f;
-                data[offset + i] = sample * Envelope(i, count) * 0.4f;
+                data[offset + i] = sample * Envelope(i, count) * gain;
             }
             offset += count;
         }
-        return MakeClip("Coin", data);
+        return MakeClip(name, data);
     }
 
     // Very short attack, then a smooth fade so there are no clicks.

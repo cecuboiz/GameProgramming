@@ -448,7 +448,77 @@ public static class CoinDodgeSetup
         hud.gameOverText.gameObject.SetActive(false);
         foreach (var t in new[] { hud.coinsText, hud.distanceText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
 
+        BuildLevelUi(canvas);
+        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));   // card buttons need it
+
         EditorSceneManager.SaveScene(scene, GameScene);
+    }
+
+    // XP bar + "LV n" at the bottom, and the hidden LEVEL UP panel with 3 card buttons.
+    static void BuildLevelUi(Transform canvas)
+    {
+        var level = canvas.gameObject.AddComponent<LevelSystem>();
+        Sprite sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+        // XP bar
+        var barGo = new GameObject("XP Bar", typeof(RectTransform), typeof(Image));
+        barGo.transform.SetParent(canvas, false);
+        var bar = barGo.GetComponent<RectTransform>();
+        bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
+        bar.anchoredPosition = new Vector2(0, 36);
+        bar.sizeDelta = new Vector2(900, 30);
+        var barImage = barGo.GetComponent<Image>();
+        barImage.sprite = sprite;
+        barImage.type = Image.Type.Sliced;
+        barImage.color = new Color(0f, 0f, 0f, 0.65f);
+
+        var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillGo.transform.SetParent(barGo.transform, false);
+        var fill = fillGo.GetComponent<RectTransform>();
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = new Vector2(0f, 1f);
+        fill.offsetMin = new Vector2(3, 3);
+        fill.offsetMax = new Vector2(-3, -3);
+        var fillImage = fillGo.GetComponent<Image>();
+        fillImage.sprite = sprite;
+        fillImage.type = Image.Type.Sliced;
+        fillImage.color = new Color(0.35f, 0.85f, 1f);
+        level.xpFill = fill;
+
+        level.levelText = CreateText(canvas, "Level", "LV 1", 48, new Color(0.45f, 0.9f, 1f), Vector2.zero, new Vector2(400, 70));
+        Anchor(level.levelText, new Vector2(0.5f, 0f), new Vector2(0, 72), TextAnchor.LowerCenter);
+        level.levelText.rectTransform.pivot = new Vector2(0.5f, 0f);
+
+        // Level-up panel: dark overlay over the whole screen
+        var panel = CreateEmptyPanel(canvas, "Level Up Panel");
+        var overlay = panel.gameObject.AddComponent<Image>();
+        overlay.color = new Color(0.02f, 0.03f, 0.07f, 0.78f);
+        level.panel = panel.gameObject;
+
+        CreateText(panel, "Header", "LEVEL UP!", 110, TitleColor, new Vector2(0, 400), new Vector2(1200, 150));
+        CreateText(panel, "Hint", "Choose an upgrade  (click or press 1 / 2 / 3)", 38, Color.white, new Vector2(0, 310), new Vector2(1400, 70));
+
+        level.cardButtons = new Button[3];
+        level.cardTitles = new Text[3];
+        level.cardDescriptions = new Text[3];
+        level.cardLevels = new Text[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var button = AddButton(panel, "Card " + (i + 1), new Vector2(-480 + 480 * i, -40), null, new Vector2(420, 500));
+            Object.DestroyImmediate(button.GetComponentInChildren<Text>().gameObject);   // our own texts below
+            UnityEventTools.AddIntPersistentListener(button.onClick, new UnityAction<int>(level.Choose), i);
+
+            var card = button.transform;
+            level.cardButtons[i] = button;
+            level.cardTitles[i] = CreateText(card, "Title", "TITLE", 46, TitleColor, new Vector2(0, 160), new Vector2(380, 80));
+            var desc = CreateText(card, "Description", "Description", 34, Color.white, new Vector2(0, 20), new Vector2(370, 180));
+            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+            level.cardDescriptions[i] = desc;
+            level.cardLevels[i] = CreateText(card, "Level", "NEW!", 38, new Color(0.5f, 1f, 0.6f), new Vector2(0, -130), new Vector2(380, 70));
+            CreateText(card, "Key", "[" + (i + 1) + "]", 32, new Color(0.75f, 0.78f, 0.85f), new Vector2(0, -205), new Vector2(200, 60));
+        }
+
+        panel.gameObject.SetActive(false);
     }
 
     // ------------------------------------------------------------------ main menu
@@ -728,7 +798,7 @@ public static class CoinDodgeSetup
         text.color = Color.white;
         AddOutline(text);
 
-        UnityEventTools.AddPersistentListener(button.onClick, onClick);
+        if (onClick != null) UnityEventTools.AddPersistentListener(button.onClick, onClick);
         return button;
     }
 }

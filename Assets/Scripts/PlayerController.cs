@@ -54,7 +54,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (IsDead) return;
+        if (IsDead || Time.timeScale == 0f) return;   // dead, or the game is paused
 
         // Blink while invincible.
         if (look != null)
@@ -68,7 +68,8 @@ public class PlayerController : MonoBehaviour
         IsRunning = shift && moving && !exhausted && Stamina > 0;
         UpdateStamina();
 
-        float currentSpeed = IsRunning ? speed * runMultiplier : speed;
+        float currentSpeed = speed * Upgrades.MoveSpeedMultiplier;
+        if (IsRunning) currentSpeed *= runMultiplier;
         transform.Translate(h * currentSpeed, 0, v * currentSpeed);
 
         // Ride along with the scrolling track and stay inside the view.
@@ -149,6 +150,14 @@ public class PlayerController : MonoBehaviour
         DamageNumbers.Show(transform.position + Vector3.up * 1.6f, "-1 ♥", new Color(1f, 0.3f, 0.3f), 1.3f);
         Stage.Shake(0.4f);
         Debug.Log($"Ouch! Hearts left: {Hearts}");
+    }
+
+    // Extra Heart upgrade: one more heart slot, and heal one heart.
+    public void AddHeart()
+    {
+        maxHearts++;
+        Hearts = Mathf.Min(maxHearts, Hearts + 1);
+        DamageNumbers.Show(transform.position + Vector3.up * 1.6f, "+1 ♥", new Color(1f, 0.45f, 0.55f), 1.3f);
     }
 
     void Die()
