@@ -173,6 +173,7 @@ public static class CoinDodgeSetup
         monster.homing = homing;
         monster.coinPrefab = coinPrefab;
         monster.deathEffect = deathEffect;
+        monster.deathSound = material != null ? SoundFX.Sound.DeathRed : SoundFX.Sound.DeathBlue;
 
         return SavePrefab(root, PrefabDir + "/" + name + ".prefab");
     }
@@ -365,6 +366,7 @@ public static class CoinDodgeSetup
         effects.hitSpark = fx.hitSpark;
         effects.coinSparkle = fx.coinSparkle;
         effects.flashMaterial = fx.flash;
+        new GameObject("Sound FX").AddComponent<SoundFX>();
 
         // HUD
         var canvas = CreateCanvas("HUD Canvas");
@@ -428,6 +430,7 @@ public static class CoinDodgeSetup
         }
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        new GameObject("Sound FX").AddComponent<SoundFX>();
         var canvas = CreateCanvas("Canvas");
         var menu = canvas.gameObject.AddComponent<MainMenu>();
         menu.gameSceneName = Path.GetFileNameWithoutExtension(GameScene);

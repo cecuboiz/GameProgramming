@@ -51,7 +51,7 @@ public class MainMenu : MonoBehaviour
 
         if (showcaseRoot != null) baseRotation = showcaseRoot.rotation;
         SelectHero(HeroRoster.SelectedIndex);
-        ShowMain();
+        ShowOnly(mainPanel); // no click sound on start
     }
 
     void Update()
@@ -74,8 +74,10 @@ public class MainMenu : MonoBehaviour
 
     // ----- Hero select -----
 
-    public void NextHero() { if (!starting) SelectHero(selected + 1); }
-    public void PreviousHero() { if (!starting) SelectHero(selected - 1); }
+    public void NextHero() { if (!starting) { Click(); SelectHero(selected + 1); } }
+    public void PreviousHero() { if (!starting) { Click(); SelectHero(selected - 1); } }
+
+    static void Click() { SoundFX.Play(SoundFX.Sound.Click, 0.02f); }
 
     void SelectHero(int index)
     {
@@ -105,6 +107,7 @@ public class MainMenu : MonoBehaviour
     {
         if (starting) return;
         starting = true;
+        Click();
         StartCoroutine(StartGameRoutine());
     }
 
@@ -116,10 +119,10 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadScene(gameSceneName);
     }
 
-    public void OpenUnlock() { ShowOnly(unlockPanel); }
-    public void OpenSettings() { ShowOnly(settingsPanel); }
-    public void OpenCredits() { ShowOnly(creditsPanel); }
-    public void ShowMain() { ShowOnly(mainPanel); }
+    public void OpenUnlock() { Click(); ShowOnly(unlockPanel); }
+    public void OpenSettings() { Click(); ShowOnly(settingsPanel); }
+    public void OpenCredits() { Click(); ShowOnly(creditsPanel); }
+    public void ShowMain() { Click(); ShowOnly(mainPanel); }
 
     void ShowOnly(GameObject panel)
     {

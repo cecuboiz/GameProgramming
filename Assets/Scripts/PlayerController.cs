@@ -100,6 +100,7 @@ public class PlayerController : MonoBehaviour
         {
             ScoreManager.AddCoin(coin.value);
             Effects.CoinSparkle(other.transform.position);
+            SoundFX.Play(SoundFX.Sound.Coin, 0.03f);
             Destroy(other.gameObject);
             return;
         }
@@ -117,6 +118,7 @@ public class PlayerController : MonoBehaviour
         Debug.Log($"Game Over  (coins {ScoreManager.Score}, distance {distance} m)");
         if (stage != null) stage.Scrolling = false;
         if (look != null) look.PlayDie();
+        SoundFX.Play(SoundFX.Sound.PlayerDie, 0f);
         Invoke(nameof(Restart), restartDelay);
     }
 

@@ -63,5 +63,6 @@ public class BallShooter : MonoBehaviour
         rb.isKinematic = true;
 
         ball.AddComponent<Ball>().Init(dir, ballSpeed);
+        SoundFX.Play(SoundFX.Sound.Shoot);
     }
 }

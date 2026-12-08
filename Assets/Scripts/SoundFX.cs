@@ -1,0 +1,156 @@
+using UnityEngine;
+
+// Sound effects, synthesized in code (no audio files needed).
+// Any sound can be replaced by dropping a real AudioClip into its slot in the Inspector.
+public class SoundFX : MonoBehaviour
+{
+    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click }
+
+    public static SoundFX Instance { get; private set; }
+
+    [Range(0f, 1f)] public float volume = 0.7f;
+
+    [Header("Optional: real clips replace the synthesized ones")]
+    public AudioClip shoot;
+    public AudioClip hit;
+    public AudioClip coin;
+    public AudioClip deathBlue;
+    public AudioClip deathRed;
+    public AudioClip playerDie;
+    public AudioClip click;
+
+    const int Voices = 10;            // how many sounds can overlap
+    const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
+    const int Rate = 44100;
+
+    AudioSource[] voices;
+    int nextVoice;
+    AudioClip[] clips;
+    float[] lastPlayed;
+
+    void Awake()
+    {
+        Instance = this;
+        AudioListener.volume = PlayerPrefs.GetFloat("volume", 1f); // from the Settings menu
+
+        voices = new AudioSource[Voices];
+        for (int i = 0; i < Voices; i++)
+        {
+            voices[i] = gameObject.AddComponent<AudioSource>();
+            voices[i].playOnAwake = false;
+            voices[i].spatialBlend = 0f;
+        }
+
+        clips = new[]
+        {
+            shoot != null ? shoot : Sweep("Shoot", 0.09f, 900f, 320f, Wave.Square, 0.05f, 0.30f),
+            hit != null ? hit : Sweep("Hit", 0.07f, 240f, 110f, Wave.Sine, 0.55f, 0.55f),
+            coin != null ? coin : CoinChime(),
+            deathBlue != null ? deathBlue : Sweep("DeathBlue", 0.22f, 560f, 140f, Wave.Triangle, 0.15f, 0.6f),
+            deathRed != null ? deathRed : Sweep("DeathRed", 0.32f, 400f, 80f, Wave.Square, 0.25f, 0.45f),
+            playerDie != null ? playerDie : Sweep("PlayerDie", 0.8f, 460f, 60f, Wave.Triangle, 0.05f, 0.7f, vibrato: 9f),
+            click != null ? click : Sweep("Click", 0.045f, 1300f, 900f, Wave.Sine, 0f, 0.35f),
+        };
+        lastPlayed = new float[clips.Length];
+        for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;
+    }
+
+    public static void Play(Sound sound, float pitchJitter = 0.08f)
+    {
+        if (Instance != null) Instance.PlayInternal(sound, pitchJitter);
+    }
+
+    void PlayInternal(Sound sound, float pitchJitter)
+    {
+        int index = (int)sound;
+        if (Time.unscaledTime - lastPlayed[index] < MinRepeat) return;
+        lastPlayed[index] = Time.unscaledTime;
+
+        AudioSource voice = voices[nextVoice];
+        nextVoice = (nextVoice + 1) % voices.Length;
+        voice.clip = clips[index];
+        voice.volume = volume;
+        voice.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+        voice.Play();
+    }
+
+    // ------------------------------------------------------------------ synthesis
+
+    enum Wave { Sine, Square, Triangle }
+
+    static float Oscillator(Wave wave, float phase)
+    {
+        float s = Mathf.Sin(phase);
+        switch (wave)
+        {
+            case Wave.Square: return s >= 0 ? 0.6f : -0.6f;
+            case Wave.Triangle: return Mathf.Asin(s) * (2f / Mathf.PI);
+            default: return s;
+        }
+    }
+
+    // A tone sliding from startHz to endHz, mixed with some noise, fading out.
+    static AudioClip Sweep(string name, float duration, float startHz, float endHz, Wave wave,
+                           float noise, float gain, float vibrato = 0f)
+    {
+        int count = Mathf.CeilToInt(duration * Rate);
+        float[] data = new float[count];
+        var random = new System.Random(name.GetHashCode());
+        float phase = 0f;
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = (float)i / count;                                    // 0..1
+            float freq = Mathf.Lerp(startHz, endHz, t * t * (3f - 2f * t)); // smooth slide
+            if (vibrato > 0f) freq *= 1f + 0.04f * Mathf.Sin(i / (float)Rate * vibrato * Mathf.PI * 2f);
+            phase += 2f * Mathf.PI * freq / Rate;
+
+            float tone = Oscillator(wave, phase);
+            float n = (float)(random.NextDouble() * 2.0 - 1.0);
+            float sample = Mathf.Lerp(tone, n, noise);
+
+            data[i] = sample * Envelope(i, count) * gain;
+        }
+        return MakeClip(name, data);
+    }
+
+    // Two bright notes going up, with a soft overtone: "ding-ding".
+    static AudioClip CoinChime()
+    {
+        float[] notes = { 1046.5f, 1568f };   // C6, G6
+        float[] lengths = { 0.06f, 0.18f };
+        int total = Mathf.CeilToInt((lengths[0] + lengths[1]) * Rate);
+        float[] data = new float[total];
+
+        int offset = 0;
+        for (int n = 0; n < notes.Length; n++)
+        {
+            int count = Mathf.CeilToInt(lengths[n] * Rate);
+            float phase = 0f;
+            for (int i = 0; i < count && offset + i < total; i++)
+            {
+                phase += 2f * Mathf.PI * notes[n] / Rate;
+                float sample = Mathf.Sin(phase) * 0.8f + Mathf.Sin(phase * 2f) * 0.2f;
+                data[offset + i] = sample * Envelope(i, count) * 0.4f;
+            }
+            offset += count;
+        }
+        return MakeClip("Coin", data);
+    }
+
+    // Very short attack, then a smooth fade so there are no clicks.
+    static float Envelope(int i, int count)
+    {
+        float attack = Mathf.Min(1f, i / (Rate * 0.004f));
+        float t = (float)i / count;
+        float release = (1f - t) * (1f - t);
+        return attack * release;
+    }
+
+    static AudioClip MakeClip(string name, float[] data)
+    {
+        AudioClip clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+}
