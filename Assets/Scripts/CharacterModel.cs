@@ -26,6 +26,13 @@ public class CharacterModel : MonoBehaviour
     Vector3 aimDirection;
     float aimUntil;
 
+    // Hit flash + squash ("punch") feedback
+    Renderer[] renderers;
+    Material[][] normalMaterials;
+    bool flashing;
+    float flashUntil;
+    float punch;
+
     // Used by the player: take model + animation names from the chosen hero.
     public void Configure(HeroRoster.Hero hero)
     {
@@ -59,6 +66,11 @@ public class CharacterModel : MonoBehaviour
             }
         }
 
+        renderers = model.GetComponentsInChildren<Renderer>();
+        normalMaterials = new Material[renderers.Length][];
+        for (int i = 0; i < renderers.Length; i++)
+            normalMaterials[i] = renderers[i].sharedMaterials;
+
         animator = model.GetComponentInChildren<Animator>();
         if (animator != null) animator.applyRootMotion = false;
 
@@ -67,7 +79,9 @@ public class CharacterModel : MonoBehaviour
 
     void LateUpdate()
     {
-        if (model == null || dead) return;
+        if (model == null) return;
+        UpdateFeedback();
+        if (dead) return;
 
         Vector3 delta = transform.position - lastPosition;
         delta.y = 0;
@@ -85,6 +99,34 @@ public class CharacterModel : MonoBehaviour
         }
 
         if (!hit) Play(moving ? moveState : idleState);
+    }
+
+    // Briefly swaps every material to a flat flash material and makes the model pop.
+    public void Flash(Material flashMaterial, float duration)
+    {
+        if (model == null || flashMaterial == null) return;
+        foreach (Renderer r in renderers)
+        {
+            Material[] mats = new Material[r.sharedMaterials.Length];
+            for (int i = 0; i < mats.Length; i++) mats[i] = flashMaterial;
+            r.sharedMaterials = mats;
+        }
+        flashing = true;
+        flashUntil = Time.time + duration;
+        punch = 1f;
+    }
+
+    void UpdateFeedback()
+    {
+        if (flashing && Time.time >= flashUntil)
+        {
+            for (int i = 0; i < renderers.Length; i++)
+                renderers[i].sharedMaterials = normalMaterials[i];
+            flashing = false;
+        }
+
+        punch = Mathf.MoveTowards(punch, 0f, Time.deltaTime * 6f);
+        model.localScale = Vector3.one * modelScale * (1f + 0.25f * punch);
     }
 
     public void FaceDirection(Vector3 direction)

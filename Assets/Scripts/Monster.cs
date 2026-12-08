@@ -9,6 +9,7 @@ public class Monster : MonoBehaviour
     public float speed = 1.6f;        // meters per second
     public float homing = 0f;         // 0 = straight down the track, 1 = steers hard toward the player
     public GameObject coinPrefab;
+    public GameObject deathEffect;    // particle burst in the monster's color
     public float despawnBehind = 12f; // removed once this far behind the view
 
     public bool IsDead { get; private set; }
@@ -48,6 +49,7 @@ public class Monster : MonoBehaviour
     {
         if (IsDead) return;
         hp -= damage;
+        Effects.Flash(look);
         if (hp <= 0)
         {
             Die();
@@ -64,6 +66,7 @@ public class Monster : MonoBehaviour
         IsDead = true;
         GetComponent<Collider>().enabled = false;
         if (look != null) look.PlayDie();
+        Effects.Spawn(deathEffect, transform.position + Vector3.up * 0.3f);
 
         for (int i = 0; i < coinDrop; i++)
         {

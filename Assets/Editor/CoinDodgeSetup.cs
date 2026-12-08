@@ -52,11 +52,12 @@ public static class CoinDodgeSetup
         HeroRoster roster = BuildHeroRoster();
         GameObject coin = BuildCoinPrefab();
         Material redSlime = BuildRedSlimeMaterial();
-        GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin);
-        GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin);
+        FxSet fx = BuildEffects();
+        GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin, fx.deathBlue);
+        GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin, fx.deathRed);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, blue, red);
+        BuildGameScene(roster, blue, red, fx);
         BuildMenuScene(roster);
 
         EditorBuildSettings.scenes = new[]
@@ -150,7 +151,7 @@ public static class CoinDodgeSetup
         return SavePrefab(root, PrefabDir + "/Coin.prefab");
     }
 
-    static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float homing, float scale, GameObject coinPrefab)
+    static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float homing, float scale, GameObject coinPrefab, GameObject deathEffect)
     {
         var root = new GameObject(name);
         var col = root.AddComponent<SphereCollider>();
@@ -171,8 +172,95 @@ public static class CoinDodgeSetup
         monster.speed = speed;
         monster.homing = homing;
         monster.coinPrefab = coinPrefab;
+        monster.deathEffect = deathEffect;
 
         return SavePrefab(root, PrefabDir + "/" + name + ".prefab");
+    }
+
+    // ------------------------------------------------------------------ effects (#13)
+
+    class FxSet
+    {
+        public GameObject hitSpark, coinSparkle, deathBlue, deathRed;
+        public Material flash;
+    }
+
+    static FxSet BuildEffects()
+    {
+        EnsureFolder(PrefabDir + "/FX");
+
+        // Flat white for the hit flash.
+        var flash = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/FX_Flash.mat");
+        if (flash == null)
+        {
+            flash = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            AssetDatabase.CreateAsset(flash, MaterialDir + "/FX_Flash.mat");
+        }
+        flash.SetColor("_BaseColor", Color.white);
+        EditorUtility.SetDirty(flash);
+
+        // Particles are small 3D cubes (low-poly debris); their color comes from the particle color.
+        var particle = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/FX_Particle.mat");
+        if (particle == null)
+        {
+            particle = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            AssetDatabase.CreateAsset(particle, MaterialDir + "/FX_Particle.mat");
+        }
+        particle.SetColor("_BaseColor", Color.white);
+        EditorUtility.SetDirty(particle);
+
+        return new FxSet
+        {
+            flash = flash,
+            hitSpark = BuildBurst("FX_HitSpark", new Color(1f, 1f, 0.85f), new Color(1f, 0.8f, 0.2f),
+                count: 8, speed: new Vector2(3f, 6f), size: new Vector2(0.06f, 0.12f), life: 0.25f, gravity: 0.5f, material: particle),
+            coinSparkle = BuildBurst("FX_CoinSparkle", new Color(1f, 0.95f, 0.4f), new Color(1f, 0.7f, 0.1f),
+                count: 12, speed: new Vector2(1.5f, 3.5f), size: new Vector2(0.06f, 0.14f), life: 0.45f, gravity: -0.3f, material: particle),
+            deathBlue = BuildBurst("FX_Death_Blue", new Color(0.3f, 0.6f, 1f), new Color(0.75f, 0.9f, 1f),
+                count: 22, speed: new Vector2(2.5f, 6f), size: new Vector2(0.12f, 0.28f), life: 0.8f, gravity: 1.5f, material: particle),
+            deathRed = BuildBurst("FX_Death_Red", new Color(1f, 0.25f, 0.2f), new Color(1f, 0.7f, 0.3f),
+                count: 30, speed: new Vector2(3f, 7f), size: new Vector2(0.14f, 0.32f), life: 0.9f, gravity: 1.5f, material: particle),
+        };
+    }
+
+    static GameObject BuildBurst(string name, Color colorA, Color colorB, int count, Vector2 speed, Vector2 size, float life, float gravity, Material material)
+    {
+        var go = new GameObject(name);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = ps.main;
+        main.duration = life + 0.2f;
+        main.loop = false;
+        main.playOnAwake = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
+        main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+        main.startColor = new ParticleSystem.MinMaxGradient(colorA, colorB);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = gravity;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.stopAction = ParticleSystemStopAction.Destroy;
+
+        var emission = ps.emission;
+        emission.rateOverTime = 0f;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.15f;
+
+        var sizeOverLife = ps.sizeOverLifetime;
+        sizeOverLife.enabled = true;
+        sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+
+        var renderer = go.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Mesh;
+        renderer.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        return SavePrefab(go, PrefabDir + "/FX/" + name + ".prefab");
     }
 
     // Copy of the slime material whose blue colors are turned red.
@@ -238,7 +326,7 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ game scene
 
-    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red)
+    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -272,6 +360,11 @@ public static class CoinDodgeSetup
         var spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
         spawner.blueMonster = blue;
         spawner.redMonster = red;
+
+        var effects = new GameObject("Effects").AddComponent<Effects>();
+        effects.hitSpark = fx.hitSpark;
+        effects.coinSparkle = fx.coinSparkle;
+        effects.flashMaterial = fx.flash;
 
         // HUD
         var canvas = CreateCanvas("HUD Canvas");

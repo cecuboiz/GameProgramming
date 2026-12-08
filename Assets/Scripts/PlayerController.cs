@@ -99,6 +99,7 @@ public class PlayerController : MonoBehaviour
         if (coin != null)
         {
             ScoreManager.AddCoin(coin.value);
+            Effects.CoinSparkle(other.transform.position);
             Destroy(other.gameObject);
             return;
         }

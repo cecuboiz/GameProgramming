@@ -57,10 +57,12 @@ public class Ball : MonoBehaviour
         Monster monster = other.GetComponent<Monster>();
         if (monster == null || monster.IsDead) return;
 
+        Vector3 contact = other.ClosestPoint(transform.position);
+        Effects.HitSpark(contact);
         monster.TakeHit(damage, direction * knockback);
 
         // Bounce away from the side of the monster that was hit.
-        Vector3 normal = transform.position - other.ClosestPoint(transform.position);
+        Vector3 normal = transform.position - contact;
         if (normal.sqrMagnitude < 0.0001f)
             normal = transform.position - other.transform.position;
         normal.y = 0;
