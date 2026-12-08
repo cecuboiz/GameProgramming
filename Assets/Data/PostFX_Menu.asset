@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-3758927831465028986
+--- !u!114 &-1384077228415673241
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28,7 +28,7 @@ MonoBehaviour:
   rounded:
     m_OverrideState: 1
     m_Value: 0
---- !u!114 &-3259067718110282358
+--- !u!114 &-1193348479597597218
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -68,7 +68,7 @@ MonoBehaviour:
   maxNits:
     m_OverrideState: 1
     m_Value: 1000
---- !u!114 &-3123117479548398696
+--- !u!114 &-913997786717953081
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -109,11 +109,11 @@ MonoBehaviour:
   m_Name: PostFX_Menu
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 7873312857628972183}
-  - {fileID: -3758927831465028986}
-  - {fileID: -3123117479548398696}
-  - {fileID: -3259067718110282358}
---- !u!114 &7873312857628972183
+  - {fileID: 542132984886400683}
+  - {fileID: -1384077228415673241}
+  - {fileID: -913997786717953081}
+  - {fileID: -1193348479597597218}
+--- !u!114 &542132984886400683
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
