@@ -5,6 +5,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 // Editor tool: Unity menu  Tools > CoinDodge > Build Everything.
@@ -53,12 +55,14 @@ public static class CoinDodgeSetup
         GameObject coin = BuildCoinPrefab();
         Material redSlime = BuildRedSlimeMaterial();
         FxSet fx = BuildEffects();
+        fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 0.7f, vignette: 0.3f, saturation: 18f, contrast: 10f);
+        fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
         GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 1.6f, 0f, 1f, coin, fx.deathBlue);
         GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 1.3f, 0.5f, 1.25f, coin, fx.deathRed);
         AssetDatabase.SaveAssets();
 
         BuildGameScene(roster, blue, red, fx);
-        BuildMenuScene(roster);
+        BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
         {
@@ -146,6 +150,9 @@ public static class CoinDodgeSetup
         var gold = GetOrCreateMaterial(MaterialDir + "/Coin_Gold.mat", new Color(1f, 0.78f, 0.15f));
         gold.SetFloat("_Metallic", 0.6f);
         gold.SetFloat("_Smoothness", 0.75f);
+        gold.EnableKeyword("_EMISSION");                          // glows with bloom (#16)
+        gold.SetColor("_EmissionColor", new Color(1f, 0.7f, 0.1f) * 1.2f);
+        gold.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         visual.GetComponent<Renderer>().sharedMaterial = gold;
 
         return SavePrefab(root, PrefabDir + "/Coin.prefab");
@@ -184,6 +191,53 @@ public static class CoinDodgeSetup
     {
         public GameObject hitSpark, coinSparkle, deathBlue, deathRed;
         public Material flash;
+        public VolumeProfile gamePost, menuPost;
+    }
+
+    // ------------------------------------------------------------------ post-processing (#16)
+
+    // Bloom (bright things glow), vignette (darker edges), richer colors.
+    static VolumeProfile BuildPostProfile(string name, float bloom, float vignette, float saturation, float contrast)
+    {
+        string path = DataDir + "/" + name + ".asset";
+        AssetDatabase.DeleteAsset(path);   // rebuild from scratch every time
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, path);
+
+        var b = profile.Add<Bloom>(true);
+        b.threshold.Override(1f);
+        b.intensity.Override(bloom);
+        b.scatter.Override(0.7f);
+
+        var v = profile.Add<Vignette>(true);
+        v.intensity.Override(vignette);
+        v.smoothness.Override(0.45f);
+
+        var c = profile.Add<ColorAdjustments>(true);
+        c.saturation.Override(saturation);
+        c.contrast.Override(contrast);
+
+        var t = profile.Add<Tonemapping>(true);
+        t.mode.Override(TonemappingMode.Neutral);
+
+        // Volume components must be saved inside the profile asset.
+        foreach (var component in profile.components)
+        {
+            component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            AssetDatabase.AddObjectToAsset(component, profile);
+        }
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+        return profile;
+    }
+
+    static void AddPostProcessing(Camera cam, VolumeProfile profile)
+    {
+        cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+        var volume = new GameObject("Global Volume").AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 1f;
+        volume.sharedProfile = profile;
     }
 
     static FxSet BuildEffects()
@@ -335,6 +389,14 @@ public static class CoinDodgeSetup
         cam.farClipPlane = 200f;
         cam.transform.position = new Vector3(0, 11f, -8f);
         cam.transform.rotation = Quaternion.Euler(55, 0, 0);
+        AddPostProcessing(cam, fx.gamePost);
+
+        // Light fog: monsters appear out of the haze in the distance.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = new Color(0.66f, 0.78f, 0.88f);
+        RenderSettings.fogStartDistance = 22f;
+        RenderSettings.fogEndDistance = 48f;
 
         var light = Object.FindAnyObjectByType<Light>();
         if (light != null)
@@ -387,7 +449,7 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ main menu
 
-    static void BuildMenuScene(HeroRoster roster)
+    static void BuildMenuScene(HeroRoster roster, VolumeProfile post)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -399,6 +461,7 @@ public static class CoinDodgeSetup
         cam.backgroundColor = MenuBackground;
         camGo.transform.position = new Vector3(0, 1.6f, -7f);
         camGo.transform.LookAt(new Vector3(0, 1.1f, 0));
+        AddPostProcessing(cam, post);
 
         var lightGo = new GameObject("Directional Light");
         var light = lightGo.AddComponent<Light>();
