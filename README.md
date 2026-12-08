@@ -68,5 +68,6 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 | 21 | UI/UX | GAME OVER 화면 (`GameOverScreen`): 자동 재시작 대신 사망 애니메이션 후 화면이 서서히 나타남. 이동 거리, 코인, 쓰러뜨린 몬스터 수, 레벨 표시. 최고 기록(거리) PlayerPrefs 저장, 기록을 깨면 "NEW BEST!" (깜빡임 + 효과음). RETRY / MAIN MENU 버튼 (R / Esc 키). 메인 메뉴에도 "BEST" 기록 표시 |
 | 22 | UI/UX | 일시정지 메뉴 (`PauseMenu`): Esc 또는 P로 게임 정지(`Time.timeScale = 0`), RESUME / RESTART / MAIN MENU 버튼, 볼륨 슬라이더(설정과 공유), 정지 중 음악 작게. 레벨업 카드 선택 중·게임 오버 후에는 열리지 않음 |
 | 23 | 기능 | 보스 (`Boss`, `BossBar`): 300 m마다 거대 거북이 보스 등장 ("BOSS INCOMING!" 경고 + 포효 효과음 + 화면 흔들림). 보스가 자리에 도착하면 트랙이 멈추고 보스전 시작, 일반 웨이브 중지. 보스는 번갈아 가며 파란 슬라임 소환 / 영웅 쪽으로 돌진. 화면 위에 보스 HP 바. 공에 거의 밀리지 않음. 처치하면 코인 12개 + "BOSS DEFEATED!" + 트랙 다시 진행. 다음 보스는 HP·코인 증가 (거북이 모델은 RPG Monster Duo 에셋) |
+| 24 | 기능 | 무기 4종 (`WeaponRoster`): 영웅 에셋의 총 모델 4개를 레벨업 카드로 선택. PISTOL(기본) / RIFLE(2배 빠른 연사, 작은 공) / HAND CANNON(느리지만 거대한 공, 데미지 +2) / SCATTER GUN(공 5개를 부채꼴로). 총 모델이 영웅 오른손에 붙고, 권총/소총에 맞는 자세 애니메이션으로 바뀜. 한 번에 총 1개, 카드 업그레이드(연사·멀티샷 등)와 함께 적용 |
 
 사용한 프롬프트는 [PROMPTS.md](PROMPTS.md) 참고.

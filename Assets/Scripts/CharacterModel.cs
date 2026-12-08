@@ -38,6 +38,10 @@ public class CharacterModel : MonoBehaviour
     Color appliedTint = Color.white;
     MaterialPropertyBlock tintBlock;
 
+    // Gun in the right hand (#24)
+    WeaponRoster.Weapon weapon;
+    GameObject weaponModel;
+
     // Used by the player: take model + animation names from the chosen hero.
     public void Configure(HeroRoster.Hero hero)
     {
@@ -71,15 +75,73 @@ public class CharacterModel : MonoBehaviour
             }
         }
 
+        animator = model.GetComponentInChildren<Animator>();
+        if (animator != null) animator.applyRootMotion = false;
+
+        if (weapon != null) ApplyWeapon();
+        CacheRenderers();
+        lastPosition = transform.position;
+    }
+
+    void CacheRenderers()
+    {
         renderers = model.GetComponentsInChildren<Renderer>();
         normalMaterials = new Material[renderers.Length][];
         for (int i = 0; i < renderers.Length; i++)
             normalMaterials[i] = renderers[i].sharedMaterials;
+        appliedTint = Color.white;
+    }
 
-        animator = model.GetComponentInChildren<Animator>();
-        if (animator != null) animator.applyRootMotion = false;
+    // Puts this gun in the right hand and switches to its stance (pistol / rifle animations).
+    public void SetWeapon(WeaponRoster.Weapon newWeapon)
+    {
+        weapon = newWeapon;
+        if (model == null || weapon == null) return;   // Start() applies it later
 
-        lastPosition = transform.position;
+        if (flashing)   // put the normal materials back before the renderer list changes
+        {
+            for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterials = normalMaterials[i];
+            flashing = false;
+        }
+        ApplyWeapon();
+        CacheRenderers();
+    }
+
+    void ApplyWeapon()
+    {
+        Transform hand = FindChild(model, "hand_r");
+        if (hand != null)
+        {
+            if (weaponModel != null) DestroyImmediate(weaponModel);
+            foreach (Transform child in hand)   // the model's own built-in gun
+                if (child.name.Contains("Pistol") || child.name.Contains("Rifle")) child.gameObject.SetActive(false);
+
+            if (weapon.prefab != null)
+            {
+                weaponModel = Instantiate(weapon.prefab, hand);
+                weaponModel.name = "Weapon " + weapon.title;
+                weaponModel.transform.localPosition = weapon.gripPosition;
+                weaponModel.transform.localRotation = weapon.gripRotation;
+                weaponModel.SetActive(true);
+            }
+        }
+
+        if (animator != null && weapon.controller != null)
+        {
+            animator.runtimeAnimatorController = weapon.controller;
+            idleState = weapon.idleState;
+            moveState = weapon.moveState;
+            hitState = weapon.hitState;
+            dieState = weapon.dieState;
+            currentState = null;   // replay idle / move in the new stance
+        }
+    }
+
+    static Transform FindChild(Transform parent, string name)
+    {
+        foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
     }
 
     void LateUpdate()

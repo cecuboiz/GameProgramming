@@ -5,7 +5,8 @@ using UnityEngine;
 public static class Upgrades
 {
     public enum Card { RapidFire, MultiShot, HeavyBall, BigBall, Bouncy, SwiftFeet, FastBall, ExtraHeart,
-                       FireBall, IceBall, LightningBall, PoisonBall }
+                       FireBall, IceBall, LightningBall, PoisonBall,
+                       WeaponPistol, WeaponRifle, WeaponCannon, WeaponScatter }
 
     public class Info
     {
@@ -13,6 +14,8 @@ public static class Upgrades
         public string title;
         public string description;
         public int maxLevel;
+        public int weapon = -1;   // >= 0: a weapon card (switches to WeaponRoster.weapons[weapon])
+        public bool IsWeapon { get { return weapon >= 0; } }
     }
 
     public static readonly Info[] All =
@@ -31,23 +34,50 @@ public static class Upgrades
         new Info { card = Card.IceBall,       title = "ICE BALL",       description = "Freezes monsters:\nthey walk slower",        maxLevel = 3 },
         new Info { card = Card.LightningBall, title = "LIGHTNING BALL", description = "Lightning jumps to\n+1 more monster",         maxLevel = 3 },
         new Info { card = Card.PoisonBall,    title = "POISON BALL",    description = "Poison deals damage\nover time",            maxLevel = 3 },
+
+        // Weapons (#24): one gun at a time, a card switches to it.
+        new Info { card = Card.WeaponPistol,  title = "PISTOL",      description = "Balanced gun\n(the starting weapon)", maxLevel = 1, weapon = 0 },
+        new Info { card = Card.WeaponRifle,   title = "RIFLE",       description = "Shoots 2x faster,\nsmaller balls",     maxLevel = 1, weapon = 1 },
+        new Info { card = Card.WeaponCannon,  title = "HAND CANNON", description = "Slow, huge balls\n+2 damage",          maxLevel = 1, weapon = 2 },
+        new Info { card = Card.WeaponScatter, title = "SCATTER GUN", description = "5 balls at once\nin a wide fan",       maxLevel = 1, weapon = 3 },
     };
 
     static int[] levels = new int[All.Length];
 
+    // The gun in the hero's hand (index into WeaponRoster.weapons).
+    public static int WeaponIndex { get; private set; }
+
     public static void Reset()
     {
         levels = new int[All.Length];
+        WeaponIndex = 0;
     }
 
     public static int Level(Card card) { return levels[(int)card]; }
-    public static bool IsMaxed(Info info) { return Level(info.card) >= info.maxLevel; }
+
+    // Weapon cards are "maxed" while you hold that gun (so it isn't offered).
+    public static bool IsMaxed(Info info)
+    {
+        if (info.IsWeapon) return WeaponIndex == info.weapon;
+        return Level(info.card) >= info.maxLevel;
+    }
+
+    public static Info InfoFor(Card card)
+    {
+        foreach (Info info in All) if (info.card == card) return info;
+        return null;
+    }
 
     public static void Apply(Info info)
     {
         levels[(int)info.card]++;
         if (info.card == Card.ExtraHeart && PlayerController.Instance != null)
             PlayerController.Instance.AddHeart();
+        if (info.IsWeapon)
+        {
+            WeaponIndex = info.weapon;
+            if (BallShooter.Instance != null) BallShooter.Instance.EquipCurrentWeapon();
+        }
         Debug.Log($"Upgrade: {info.title} -> Lv {Level(info.card)}");
     }
 

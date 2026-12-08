@@ -1,8 +1,12 @@
 using UnityEngine;
 
 // Shoots balls toward the mouse cursor. Hold the left mouse button to keep firing.
+// How it shoots depends on the gun in hand (WeaponRoster) and the level-up cards.
 public class BallShooter : MonoBehaviour
 {
+    public static BallShooter Instance { get; private set; }
+
+    public WeaponRoster weapons;    // the 4 guns (#24); empty = plain shooting
     public float ballSpeed = 15f;   // units per second
     public float fireRate = 0.25f;  // seconds between shots
     public float ballSize = 0.4f;
@@ -19,9 +23,28 @@ public class BallShooter : MonoBehaviour
     Camera cam;
     readonly Material[] trailMaterials = new Material[5];   // one per BallElement
 
+    void Awake()
+    {
+        Instance = this;
+    }
+
     void Start()
     {
         cam = Camera.main;
+        EquipCurrentWeapon();
+    }
+
+    WeaponRoster.Weapon CurrentWeapon
+    {
+        get { return weapons != null ? weapons.Get(Upgrades.WeaponIndex) : null; }
+    }
+
+    // Shows the current gun in the hero's hand (called again by the weapon cards).
+    public void EquipCurrentWeapon()
+    {
+        WeaponRoster.Weapon w = CurrentWeapon;
+        CharacterModel look = GetComponent<CharacterModel>();
+        if (w != null && look != null) look.SetWeapon(w);
     }
 
     void Update()
@@ -38,22 +61,30 @@ public class BallShooter : MonoBehaviour
                 CharacterModel look = GetComponent<CharacterModel>();
                 if (look != null) look.FaceDirection(dir);
                 FireVolley(dir);
-                nextFireTime = Time.time + fireRate * Upgrades.FireIntervalMultiplier;
+                WeaponRoster.Weapon w = CurrentWeapon;
+                float gunRate = w != null ? w.fireIntervalMultiplier : 1f;
+                nextFireTime = Time.time + fireRate * gunRate * Upgrades.FireIntervalMultiplier;
             }
         }
     }
 
-    // One ball, or a fan of balls with the Multi Shot upgrade.
+    // One ball, or a fan of balls (scatter gun pellets + Multi Shot upgrade).
     void FireVolley(Vector3 dir)
     {
+        WeaponRoster.Weapon w = CurrentWeapon;
+        int pellets = w != null ? Mathf.Max(1, w.pellets) : 1;
+        float spread = w != null && w.pellets > 1 ? w.pelletSpread : multiShotSpread;
+        float shake = w != null ? w.randomSpread : 0f;
+
         var owned = BallElements.Owned();
-        int count = 1 + Upgrades.ExtraBalls;
-        float start = -multiShotSpread * (count - 1) / 2f;
+        int count = pellets + Upgrades.ExtraBalls;
+        float start = -spread * (count - 1) / 2f;
         for (int i = 0; i < count; i++)
         {
             BallElement element = BallElement.Normal;
             if (owned.Count > 0) element = owned[nextElement++ % owned.Count];
-            Fire(Quaternion.Euler(0f, start + multiShotSpread * i, 0f) * dir, element);
+            float angle = start + spread * i + Random.Range(-shake, shake);
+            Fire(Quaternion.Euler(0f, angle, 0f) * dir, element, w);
         }
         SoundFX.Play(SoundFX.Sound.Shoot);
     }
@@ -74,12 +105,16 @@ public class BallShooter : MonoBehaviour
         return true;
     }
 
-    void Fire(Vector3 dir, BallElement element)
+    void Fire(Vector3 dir, BallElement element, WeaponRoster.Weapon w)
     {
+        float gunSize = w != null ? w.sizeMultiplier : 1f;
+        float gunSpeed = w != null ? w.speedMultiplier : 1f;
+        int gunDamage = w != null ? w.bonusDamage : 0;
+
         GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ball.name = element == BallElement.Normal ? "Ball" : element + " Ball";
         ball.transform.position = transform.position + dir * 0.8f;
-        ball.transform.localScale = Vector3.one * ballSize * Upgrades.BallSizeMultiplier;
+        ball.transform.localScale = Vector3.one * ballSize * gunSize * Upgrades.BallSizeMultiplier;
         ball.GetComponent<Collider>().isTrigger = true;
         Color color = BallElements.BallColor(element, ballColor);
         Material mat = ball.GetComponent<Renderer>().material;
@@ -91,8 +126,8 @@ public class BallShooter : MonoBehaviour
         Rigidbody rb = ball.AddComponent<Rigidbody>();
         rb.isKinematic = true;
 
-        ball.AddComponent<Ball>().Init(dir, ballSpeed * Upgrades.BallSpeedMultiplier,
-                                       damage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element);
+        ball.AddComponent<Ball>().Init(dir, ballSpeed * gunSpeed * Upgrades.BallSpeedMultiplier,
+                                       damage + gunDamage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element);
     }
 
     // A colored tail behind the ball, so each ball type is easy to tell apart.

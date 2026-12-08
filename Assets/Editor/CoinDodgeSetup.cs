@@ -24,6 +24,10 @@ public static class CoinDodgeSetup
     const string HeroPack = "Assets/BattleRoyaleDuoPAPBR/";
     const string MalePrefab = HeroPack + "Prefab/Character/DefaultMalePolyart.prefab";
     const string FemalePrefab = HeroPack + "Prefab/Character/DefaultFemalePolyart.prefab";
+    const string WeaponDir = HeroPack + "Prefab/Weapon/";
+    const string PistolAnimator = HeroPack + "Animator/PistolAnimator.controller";
+    const string RifleAnimator = HeroPack + "Animator/AssaultRifleAnimator.controller";
+    const string WeaponsPath = "Assets/Data/Weapons.asset";
 
     // Our own assets
     const string MaterialDir = "Assets/Materials";
@@ -53,6 +57,7 @@ public static class CoinDodgeSetup
         EnsureFolder(DataDir);
 
         HeroRoster roster = BuildHeroRoster();
+        WeaponRoster weapons = BuildWeaponRoster();
         GameObject coin = BuildCoinPrefab();
         Material redSlime = BuildRedSlimeMaterial();
         FxSet fx = BuildEffects();
@@ -63,7 +68,7 @@ public static class CoinDodgeSetup
         GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, blue, red, boss, fx);
+        BuildGameScene(roster, weapons, blue, red, boss, fx);
         BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
@@ -133,6 +138,55 @@ public static class CoinDodgeSetup
         }
         EditorUtility.SetDirty(roster);
         return roster;
+    }
+
+    // ------------------------------------------------------------------ weapons (#24)
+
+    // The 4 guns from the hero pack. Order = weapon cards in Upgrades (0 = starting pistol).
+    static WeaponRoster BuildWeaponRoster()
+    {
+        var roster = AssetDatabase.LoadAssetAtPath<WeaponRoster>(WeaponsPath);
+        if (roster == null)
+        {
+            roster = ScriptableObject.CreateInstance<WeaponRoster>();
+            AssetDatabase.CreateAsset(roster, WeaponsPath);
+        }
+
+        roster.weapons = new[]
+        {
+            MakeWeapon("PISTOL", "PistolPolyart", pistol: true),
+            MakeWeapon("RIFLE", "AssaultRiflePolyart", pistol: false, rate: 0.5f, size: 0.8f, speed: 1.15f, shake: 5f),
+            MakeWeapon("HAND CANNON", "PistolPBR", pistol: true, rate: 2.2f, damage: 2, size: 1.8f, speed: 0.8f),
+            MakeWeapon("SCATTER GUN", "AssaultRiflePBR", pistol: false, rate: 2f, size: 0.8f, pellets: 5, pelletSpread: 9f),
+        };
+        EditorUtility.SetDirty(roster);
+        return roster;
+    }
+
+    static WeaponRoster.Weapon MakeWeapon(string title, string prefabName, bool pistol, float rate = 1f, int damage = 0,
+                                          float size = 1f, float speed = 1f, int pellets = 1, float pelletSpread = 0f, float shake = 0f)
+    {
+        string stance = pistol ? "HG01" : "AR";
+        return new WeaponRoster.Weapon
+        {
+            title = title,
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WeaponDir + prefabName + ".prefab"),
+            // Same grip the hero prefabs use for their built-in pistol.
+            gripPosition = new Vector3(0.062f, -0.032f, -0.004f),
+            gripRotation = new Quaternion(0.49885765f, 0.4993508f, 0.49930817f, 0.5024751f),
+            controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(pistol ? PistolAnimator : RifleAnimator),
+            idleState = "IdleBattle01_" + stance + "_Anim",
+            moveState = "RunFWD_" + stance + "_Anim",
+            hitState = "GetHit01_" + stance + "_Anim",
+            dieState = "Die_" + stance + "_Anim",
+            fireIntervalMultiplier = rate,
+            bonusDamage = damage,
+            sizeMultiplier = size,
+            speedMultiplier = speed,
+            pellets = pellets,
+            pelletSpread = pelletSpread,
+            randomSpread = shake,
+        };
     }
 
     static GameObject BuildCoinPrefab()
@@ -428,7 +482,7 @@ public static class CoinDodgeSetup
 
     // ------------------------------------------------------------------ game scene
 
-    static void BuildGameScene(HeroRoster roster, GameObject blue, GameObject red, GameObject boss, FxSet fx)
+    static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, GameObject blue, GameObject red, GameObject boss, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -465,7 +519,7 @@ public static class CoinDodgeSetup
         rb.isKinematic = true;
         player.AddComponent<CharacterModel>();          // model comes from the chosen hero
         player.AddComponent<PlayerController>().roster = roster;
-        player.AddComponent<BallShooter>();
+        player.AddComponent<BallShooter>().weapons = weapons;
 
         var spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
         spawner.blueMonster = blue;

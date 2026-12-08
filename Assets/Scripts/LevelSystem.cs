@@ -100,7 +100,8 @@ public class LevelSystem : MonoBehaviour
             int level = Upgrades.Level(info.card);
             cardTitles[i].text = info.title;
             cardDescriptions[i].text = info.description;
-            cardLevels[i].text = level == 0 ? "NEW!" : "Lv " + level + "  →  " + (level + 1);
+            cardLevels[i].text = info.IsWeapon ? "NEW WEAPON"
+                               : level == 0 ? "NEW!" : "Lv " + level + "  →  " + (level + 1);
         }
 
         choosing = true;
