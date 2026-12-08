@@ -778,6 +778,7 @@ GameObject:
   - component: {fileID: 512250145}
   - component: {fileID: 512250144}
   - component: {fileID: 512250143}
+  - component: {fileID: 512250148}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -813,6 +814,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   speed: 0.1
+--- !u!114 &512250148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 512250141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 180a103856d44373b8e3527c92506d53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
+  ballSpeed: 15
+  fireRate: 0.25
+  ballSize: 0.4
 --- !u!54 &512250144
 Rigidbody:
   m_ObjectHideFlags: 0

@@ -10,4 +10,11 @@ public class EnemyFollow : MonoBehaviour
     {
         transform.position = Vector3.MoveTowards(transform.position, player.position, speed);
     }
+
+    // Pushed back when hit by a ball.
+    public void Knockback(Vector3 push)
+    {
+        push.y = 0;
+        transform.position += push;
+    }
 }
