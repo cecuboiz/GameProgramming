@@ -3,11 +3,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Start menu: NEW GAME / UNLOCK FULL GAME / SETTINGS / CREDITS.
+// Start menu: hero select (< >) + NEW GAME / UNLOCK FULL GAME / SETTINGS / CREDITS.
 // Each button opens its own panel; Esc or Back returns to the main buttons.
 public class MainMenu : MonoBehaviour
 {
-    public string gameSceneName = "SampleScene";
+    public string gameSceneName = "Game";
 
     [Header("Panels")]
     public GameObject mainPanel;
@@ -19,18 +19,21 @@ public class MainMenu : MonoBehaviour
     public Slider volumeSlider;
     public Toggle fullscreenToggle;
 
-    [Header("Showcase model (big turtle)")]
-    public Transform showcaseModel;
+    [Header("Hero select")]
+    public HeroRoster roster;
+    public Transform showcaseRoot;          // turns slowly left and right
+    public GameObject[] showcaseModels;     // same order as roster.heroes
+    public Text heroNameText;
     public float swayAngle = 15f;
     public float swaySpeed = 0.8f;
-    public string startGameState = "Victory";
-    public float startGameDelay = 1.2f;
+    public float startGameDelay = 1.5f;
 
     const string VolumeKey = "volume";
     const string FullscreenKey = "fullscreen";
 
     Quaternion baseRotation;
     bool starting;
+    int selected;
 
     void Start()
     {
@@ -40,20 +43,60 @@ public class MainMenu : MonoBehaviour
         if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(volume);
         if (fullscreenToggle != null) fullscreenToggle.SetIsOnWithoutNotify(fullscreen);
 
-        if (showcaseModel != null) baseRotation = showcaseModel.rotation;
+        foreach (GameObject m in showcaseModels)
+        {
+            Animator a = m.GetComponentInChildren<Animator>();
+            if (a != null) a.applyRootMotion = false;
+        }
+
+        if (showcaseRoot != null) baseRotation = showcaseRoot.rotation;
+        SelectHero(HeroRoster.SelectedIndex);
         ShowMain();
     }
 
     void Update()
     {
-        if (showcaseModel != null)
+        if (showcaseRoot != null)
         {
             float angle = Mathf.Sin(Time.time * swaySpeed) * swayAngle;
-            showcaseModel.rotation = baseRotation * Quaternion.Euler(0, angle, 0);
+            showcaseRoot.rotation = baseRotation * Quaternion.Euler(0, angle, 0);
         }
 
         if (Input.GetKeyDown(KeyCode.Escape) && !mainPanel.activeSelf)
             ShowMain();
+
+        if (mainPanel.activeSelf && !starting)
+        {
+            if (Input.GetKeyDown(KeyCode.LeftArrow)) PreviousHero();
+            if (Input.GetKeyDown(KeyCode.RightArrow)) NextHero();
+        }
+    }
+
+    // ----- Hero select -----
+
+    public void NextHero() { if (!starting) SelectHero(selected + 1); }
+    public void PreviousHero() { if (!starting) SelectHero(selected - 1); }
+
+    void SelectHero(int index)
+    {
+        int count = showcaseModels.Length;
+        if (count == 0) return;
+        selected = ((index % count) + count) % count;
+        HeroRoster.SelectedIndex = selected;
+
+        for (int i = 0; i < count; i++)
+            showcaseModels[i].SetActive(i == selected);
+
+        HeroRoster.Hero hero = roster.heroes[selected];
+        if (heroNameText != null) heroNameText.text = hero.displayName;
+        PlayState(hero.idleState);
+    }
+
+    void PlayState(string state)
+    {
+        Animator animator = showcaseModels[selected].GetComponentInChildren<Animator>();
+        if (animator != null && !string.IsNullOrEmpty(state))
+            animator.CrossFadeInFixedTime(state, 0.15f);
     }
 
     // ----- Buttons -----
@@ -67,13 +110,9 @@ public class MainMenu : MonoBehaviour
 
     IEnumerator StartGameRoutine()
     {
-        // The turtle cheers, then the game starts.
-        Animator animator = showcaseModel != null ? showcaseModel.GetComponentInChildren<Animator>() : null;
-        if (animator != null)
-        {
-            animator.CrossFadeInFixedTime(startGameState, 0.1f);
-            yield return new WaitForSeconds(startGameDelay);
-        }
+        // The chosen hero cheers, then the game starts.
+        PlayState(roster.heroes[selected].victoryState);
+        yield return new WaitForSeconds(startGameDelay);
         SceneManager.LoadScene(gameSceneName);
     }
 

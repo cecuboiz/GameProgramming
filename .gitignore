@@ -13,6 +13,8 @@
 # public repo). Import them from the Asset Store, see README.
 /[Aa]ssets/RPG Monster DUO PBR Polyart/
 /[Aa]ssets/RPG Monster DUO PBR Polyart.meta
+/[Aa]ssets/BattleRoyaleDuoPAPBR/
+/[Aa]ssets/BattleRoyaleDuoPAPBR.meta
 
 # IDE / project files
 .vs/
