@@ -367,6 +367,7 @@ public static class CoinDodgeSetup
         effects.coinSparkle = fx.coinSparkle;
         effects.flashMaterial = fx.flash;
         new GameObject("Sound FX").AddComponent<SoundFX>();
+        new GameObject("Music").AddComponent<MusicPlayer>().track = MusicPlayer.Track.Game;
 
         // HUD
         var canvas = CreateCanvas("HUD Canvas");
@@ -431,6 +432,7 @@ public static class CoinDodgeSetup
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         new GameObject("Sound FX").AddComponent<SoundFX>();
+        new GameObject("Music").AddComponent<MusicPlayer>().track = MusicPlayer.Track.Menu;
         var canvas = CreateCanvas("Canvas");
         var menu = canvas.gameObject.AddComponent<MainMenu>();
         menu.gameSceneName = Path.GetFileNameWithoutExtension(GameScene);

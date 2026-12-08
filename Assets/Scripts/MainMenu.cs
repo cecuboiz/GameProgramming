@@ -115,6 +115,7 @@ public class MainMenu : MonoBehaviour
     {
         // The chosen hero cheers, then the game starts.
         PlayState(roster.heroes[selected].victoryState);
+        MusicPlayer.FadeTo(0f);
         yield return new WaitForSeconds(startGameDelay);
         SceneManager.LoadScene(gameSceneName);
     }
