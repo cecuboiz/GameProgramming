@@ -36,10 +36,13 @@ public static class ScoreManager
     {
         Score += value;
         CoinsCollected++;
-        Debug.Log($"+{value}  Score: {Score}  (Coins {CoinsCollected}/{TotalCoins})");
+        Debug.Log(TotalCoins > 0
+            ? $"+{value}  Score: {Score}  (Coins {CoinsCollected}/{TotalCoins})"
+            : $"+{value}  Score: {Score}");
         OnScoreChanged?.Invoke(Score);
 
-        if (CoinsCollected >= TotalCoins)
+        // Only for stages with a fixed number of coins (0 = endless).
+        if (TotalCoins > 0 && CoinsCollected >= TotalCoins)
         {
             Debug.Log($"All coins collected! Final score: {Score}");
             OnAllCoinsCollected?.Invoke();
