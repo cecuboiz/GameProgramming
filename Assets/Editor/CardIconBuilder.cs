@@ -147,6 +147,18 @@ public static class CardIconBuilder
             {
                 int index = card - Upgrades.Card.WeaponPistol;
                 WeaponRoster.Weapon w = weapons != null ? weapons.Get(index) : null;
+
+                // Colored badge behind each gun, so the 4 guns are easy to tell apart.
+                Color[] badge =
+                {
+                    new Color(1f, 0.78f, 0.2f),    // pistol: gold
+                    new Color(0.3f, 0.6f, 1f),     // rifle: blue
+                    new Color(1f, 0.35f, 0.25f),   // hand cannon: red
+                    new Color(0.35f, 0.9f, 0.4f),  // scatter gun: green
+                };
+                Color b = badge[Mathf.Clamp(index, 0, badge.Length - 1)];
+                p.Disc(64, 64, 56, new Color(b.r * 0.55f, b.g * 0.55f, b.b * 0.55f, 0.95f));
+                p.Ring(64, 64, 54, 6, b);
                 if (w == null || w.prefab == null || !p.DrawModel(w.prefab))
                     p.Poly(new Color(0.6f, 0.6f, 0.65f), 14, 70, 110, 70, 110, 88, 14, 88);   // fallback: plain gun shape
                 break;
@@ -353,7 +365,9 @@ public static class CardIconBuilder
                         float alpha = 1f - ((cw.r - cb.r) + (cw.g - cb.g) + (cw.b - cb.b)) / 3f;
                         alpha = Mathf.Clamp01(alpha);
                         if (alpha < 0.02f) continue;
-                        Color c = new Color(cb.r / alpha, cb.g / alpha, cb.b / alpha, 1f);
+                        const float brighten = 1.7f;   // the guns render quite dark
+                        Color c = new Color(Mathf.Min(1f, cb.r / alpha * brighten), Mathf.Min(1f, cb.g / alpha * brighten),
+                                            Mathf.Min(1f, cb.b / alpha * brighten), 1f);
                         Blend(x, y, c, alpha);
                         any = true;
                     }
