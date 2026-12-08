@@ -75,6 +75,14 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        // Q / X: next gun found so far (#30).
+        if (GameInput.SwitchGunPressed && !InCar && Upgrades.CycleWeapon())
+        {
+            SoundFX.Play(SoundFX.Sound.CarDoor, 0.2f);   // a short "clack"
+            DamageNumbers.Show(transform.position + Vector3.up * 2f, Upgrades.WeaponTitle(Upgrades.WeaponIndex),
+                               WeaponPickup.ColorFor(Upgrades.WeaponIndex), 1f);
+        }
+
         if (InCar)
         {
             // Ride along (hidden). Coins still fly to us, monsters can't touch us.

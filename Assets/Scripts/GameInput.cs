@@ -12,6 +12,7 @@ using UnityEngine.UI;
 //   Pause  Esc / P              | Start / Options
 //   Car    E / F (get in / out) | Y / Triangle            (#29)
 //   Drive  W S A D, Shift turbo | left stick, RT gas, LT brake, LB turbo
+//   Gun    Q (next found gun)   | X / Square              (#30)
 // It also remembers which device was used last (for on-screen hints),
 // shakes the gamepad (rumble) and hides the mouse cursor while playing.
 public static class GameInput
@@ -20,7 +21,7 @@ public static class GameInput
     public static Device Current { get; private set; } = Device.KeyboardMouse;
 
     static InputAction move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero;
-    static InputAction interact, brake;
+    static InputAction interact, brake, switchGun;
     static float rumbleUntil;
     static int hideCursorFrame = -1;
 
@@ -57,8 +58,9 @@ public static class GameInput
         nextHero = Button("NextHero", "<Keyboard>/rightArrow", "<Gamepad>/rightShoulder");
         interact = Button("Interact", "<Keyboard>/e", "<Keyboard>/f", "<Gamepad>/buttonNorth");
         brake = Button("Brake", "<Gamepad>/leftTrigger");
+        switchGun = Button("SwitchGun", "<Keyboard>/q", "<Gamepad>/buttonWest");
 
-        foreach (var a in new[] { move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero, interact, brake })
+        foreach (var a in new[] { move, aim, fire, run, pause, back, retry, card1, card2, card3, prevHero, nextHero, interact, brake, switchGun })
             a.Enable();
     }
 
@@ -81,6 +83,13 @@ public static class GameInput
     public static bool PrevHeroPressed { get { return prevHero.WasPressedThisFrame(); } }
     public static bool NextHeroPressed { get { return nextHero.WasPressedThisFrame(); } }
     public static bool InteractPressed { get { return interact.WasPressedThisFrame(); } }
+    public static bool SwitchGunPressed { get { return switchGun.WasPressedThisFrame(); } }
+
+    // Left mouse button went down this frame (clicking a hero on the main menu, #30).
+    public static bool ClickPressed
+    {
+        get { return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame; }
+    }
 
     // Car pedals (#29). Keyboard: W / S. Gamepad: the stick, or RT = gas and LT = brake.
     public static float Throttle

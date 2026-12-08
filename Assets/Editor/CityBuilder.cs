@@ -42,7 +42,11 @@ public static class CityBuilder
     public class Result
     {
         public GameObject[] carPrefabs;
+        public Vector3[] hiddenSpots;   // back alleys and parks: where the guns can be hidden (#30)
+        public Material beamMaterial;   // see-through light beam over a hidden gun (#30)
     }
+
+    static List<Vector3> hiddenSpots;
 
     enum BlockKind { Buildings, Park, Parking, Decor }
 
@@ -74,6 +78,7 @@ public static class CityBuilder
     public static Result Build()
     {
         rng = new System.Random(Seed);
+        hiddenSpots = new List<Vector3>();
         EnsureFolder(MaterialDir);
         EnsureFolder(PrefabDir);
         EnsureFolder(TextureDir);
@@ -120,7 +125,31 @@ public static class CityBuilder
 
         BuildBarriers(city, mats.barrier);
         ParkCarsOnStreets(city, cars);
-        return new Result { carPrefabs = cars };
+        return new Result { carPrefabs = cars, hiddenSpots = hiddenSpots.ToArray(), beamMaterial = BeamMaterial() };
+    }
+
+    // Unlit, see-through and additive (glows without lighting anything): the gun's beam and ring.
+    static Material BeamMaterial()
+    {
+        string path = MaterialDir + "/City_GunBeam.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.SetFloat("_Surface", 1f);   // transparent
+        mat.SetFloat("_Blend", 2f);     // additive
+        mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+        mat.SetFloat("_ZWrite", 0f);
+        mat.SetFloat("_Cull", 0f);      // both sides
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        mat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.35f));
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     static float BlockCenter(int index) { return -RoadHalf + RoadWidth / 2f + BlockSize / 2f + index * Pitch; }
@@ -154,8 +183,12 @@ public static class CityBuilder
         {
             case BlockKind.Buildings:
             case BlockKind.Decor:
-                BuildRow(catalog, block, center, true, kind == BlockKind.Buildings);
-                BuildRow(catalog, block, center, false, kind == BlockKind.Buildings);
+                float northDepth = BuildRow(catalog, block, center, true, kind == BlockKind.Buildings);
+                float southDepth = BuildRow(catalog, block, center, false, kind == BlockKind.Buildings);
+                // The back alley between the two rows: a hiding place for a gun (#30).
+                float alleyNorth = inner - northDepth, alleySouth = -inner + southDepth;
+                if (kind == BlockKind.Buildings && alleyNorth - alleySouth >= 2.5f)
+                    hiddenSpots.Add(center + new Vector3(Range(-5f, 5f), 0.5f, (alleyNorth + alleySouth) / 2f));
                 break;
 
             case BlockKind.Park:
@@ -165,6 +198,7 @@ public static class CityBuilder
                     Vector3 p = center + new Vector3(Range(-inner + 1.5f, inner - 1.5f), 0f, Range(-inner + 1.5f, inner - 1.5f));
                     Tree(block, p, mats);
                 }
+                hiddenSpots.Add(center + new Vector3(Range(-5f, 5f), 0.5f, Range(-5f, 5f)));   // among the trees (#30)
                 break;
 
             case BlockKind.Parking:
@@ -190,10 +224,12 @@ public static class CityBuilder
 
     // A row of buildings along the north (front faces +Z) or south (front faces -Z) street.
     // Sometimes a gap is left: a way from the street into the back alley.
-    static void BuildRow(List<BuildingInfo> catalog, Transform parent, Vector3 center, bool north, bool allowGap)
+    // Returns how deep the deepest building of the row is.
+    static float BuildRow(List<BuildingInfo> catalog, Transform parent, Vector3 center, bool north, bool allowGap)
     {
         float inner = BlockSize / 2f - Sidewalk;
         float cursor = -inner;
+        float deepest = 0f;
         bool gapDone = !allowGap;
         for (int guard = 0; guard < 20 && cursor < inner - 1.5f; guard++)
         {
@@ -210,8 +246,10 @@ public static class CityBuilder
             float x = cursor + info.width / 2f;
             float z = north ? inner - info.depth / 2f : -inner + info.depth / 2f;
             PlaceBuilding(info, parent, center + new Vector3(x, 0f, z), north ? 0f : 180f);
+            deepest = Mathf.Max(deepest, info.depth);
             cursor += info.width + (float)rng.NextDouble() * 0.4f;
         }
+        return deepest;
     }
 
     static void PlaceBuilding(BuildingInfo info, Transform parent, Vector3 worldCenter, float yaw)

@@ -7,6 +7,7 @@ using UnityEngine;
 //   hero, walking around buildings. Monsters step to the neighbor cell that is closer,
 //   so they come at you through the streets and alleys instead of getting stuck on walls.
 // - Spawn points around the hero, and the cars driving around the road grid.
+// - Hides the guns in back alleys and parks (#30).
 public class CityMap : MonoBehaviour
 {
     public static CityMap Instance { get; private set; }
@@ -26,6 +27,13 @@ public class CityMap : MonoBehaviour
     public GameObject[] carPrefabs;
     public int trafficCars = 8;
     public float trafficMinDistance = 30f;   // not right next to the hero
+
+    [Header("Hidden guns (#30)")]
+    public Vector3[] hiddenSpots;            // back alleys and parks (from the city builder)
+    public WeaponRoster weapons;
+    public Material beamMaterial;
+    public float gunMinDistance = 30f;       // from the start
+    public float gunSpacing = 40f;           // between two guns
 
     int size;              // cells per side
     float origin;          // world x / z of cell 0
@@ -47,7 +55,47 @@ public class CityMap : MonoBehaviour
     {
         BuildGrid();
         SpawnTraffic();
+        HideGuns();
     }
+
+    // ------------------------------------------------------------------ hidden guns (#30)
+
+    // Every gun except the starting pistol goes to a random hidden spot, a new place every run:
+    // away from the start and away from each other.
+    void HideGuns()
+    {
+        if (hiddenSpots == null || hiddenSpots.Length == 0) return;
+        var spots = new List<Vector3>(hiddenSpots);
+        for (int i = 0; i < spots.Count; i++)
+        {
+            int j = Random.Range(i, spots.Count);
+            Vector3 tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp;
+        }
+
+        PlayerController player = PlayerController.Instance;
+        Vector3 start = player != null ? player.transform.position : Vector3.zero;
+        var used = new List<Vector3>();
+        for (int gun = 1; gun < Upgrades.WeaponSlots; gun++)
+        {
+            int pick = -1;
+            for (int pass = 0; pass < 2 && pick < 0; pass++)   // 2nd pass: may be closer together
+                for (int i = 0; i < spots.Count && pick < 0; i++)
+                {
+                    Vector3 s = spots[i];
+                    if (!IsFree(s) || Flat(s - start) < gunMinDistance) continue;
+                    bool crowded = false;
+                    foreach (Vector3 u in used) if (Flat(s - u) < gunSpacing) crowded = true;
+                    if (pass == 0 && crowded) continue;
+                    pick = i;
+                }
+            if (pick < 0) break;
+            used.Add(spots[pick]);
+            WeaponPickup.Create(weapons, gun, spots[pick], beamMaterial);
+            spots.RemoveAt(pick);
+        }
+    }
+
+    static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
     void Update()
     {

@@ -256,9 +256,10 @@ public static class CoinDodgeSetup
     }
 
     // Turtle monster (#26): tougher, hides in its shell from time to time (ShellGuard).
+    // #30: much bigger (1.7x), so more HP and coins, a little slower.
     static GameObject BuildTurtleMonster(GameObject coinPrefab, GameObject deathEffect)
     {
-        const float scale = 1f;
+        const float scale = 1.7f;
         var root = new GameObject("Monster_Turtle");
         var col = root.AddComponent<SphereCollider>();
         col.isTrigger = true;
@@ -272,9 +273,9 @@ public static class CoinDodgeSetup
         look.modelScale = scale;
 
         var monster = root.AddComponent<Monster>();
-        monster.maxHp = 4;
-        monster.coinDrop = 3;
-        monster.speed = 2.2f;
+        monster.maxHp = 8;
+        monster.coinDrop = 4;
+        monster.speed = 2f;
         monster.coinPrefab = coinPrefab;
         monster.deathEffect = deathEffect;
         monster.deathSound = SoundFX.Sound.DeathRed;
@@ -565,6 +566,9 @@ public static class CoinDodgeSetup
         map.roadHalf = CityBuilder.RoadHalf;
         map.laneOffset = CityBuilder.LaneOffset;
         map.carPrefabs = city.carPrefabs;
+        map.hiddenSpots = city.hiddenSpots;      // guns hidden in back alleys and parks (#30)
+        map.weapons = weapons;
+        map.beamMaterial = city.beamMaterial;
 
         var player = GameObject.CreatePrimitive(PrimitiveType.Cube);
         player.name = "Player";
@@ -612,6 +616,13 @@ public static class CoinDodgeSetup
         hud.carText.supportRichText = true;
         hud.promptText = CreateText(canvas, "Prompt", "", 40, new Color(1f, 0.95f, 0.6f), new Vector2(0, -150), new Vector2(900, 60));
 
+        // Found guns under the hearts + a hint at the start (#30)
+        hud.gunsText = CreateText(canvas, "Guns", "GUNS  1/4", 40, new Color(0.75f, 0.9f, 1f), Vector2.zero, new Vector2(700, 60));
+        Anchor(hud.gunsText, new Vector2(0, 1), new Vector2(40, -190), TextAnchor.UpperLeft);
+        var gunHint = CreateText(canvas, "Gun Hint", "", 44, TitleColor, new Vector2(0, 330), new Vector2(1600, 70));
+        AddPrompt(gunHint, "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!",
+                           "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!", 9f);
+
         BuildLevelUi(canvas, icons);
         BuildBossUi(canvas);
         BuildPauseUi(canvas);
@@ -621,8 +632,8 @@ public static class CoinDodgeSetup
         // Controls hint at the start of a run (fades out)
         var controls = CreateText(canvas, "Controls Hint", "", 30, new Color(1f, 1f, 1f, 0.9f), Vector2.zero, new Vector2(1100, 50));
         Anchor(controls, new Vector2(1, 1), new Vector2(-40, -115), TextAnchor.UpperRight);   // under the distance
-        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  E car  ·  ESC pause",
-                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  Y car  ·  START pause", 10f);
+        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  E car  ·  Q gun  ·  ESC pause",
+                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  Y car  ·  X gun  ·  START pause", 10f);
 
         EditorSceneManager.SaveScene(scene, GameScene);
     }
@@ -876,26 +887,42 @@ public static class CoinDodgeSetup
         light.shadows = LightShadows.Soft;
         lightGo.transform.rotation = Quaternion.Euler(45, 20, 0);
 
-        var stage = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        stage.name = "Stage";
-        stage.transform.position = new Vector3(-2.3f, -0.05f, 0);
-        stage.transform.localScale = new Vector3(3.2f, 0.05f, 3.2f);
-        stage.GetComponent<Renderer>().sharedMaterial = GetOrCreateMaterial(MaterialDir + "/MenuStage.mat", new Color(0.25f, 0.55f, 0.4f));
-
-        // All heroes stand on the stage; only the selected one is shown.
+        // Both heroes side by side, each on its own round stage (#30). Click one to choose it.
+        var stageMaterial = GetOrCreateMaterial(MaterialDir + "/MenuStage.mat", Color.white);
         var showcase = new GameObject("Hero Showcase").transform;
-        showcase.position = new Vector3(-2.3f, 0, 0);
-        showcase.rotation = Quaternion.Euler(0, 160, 0);
-        var models = new GameObject[roster.heroes.Length];
-        for (int i = 0; i < roster.heroes.Length; i++)
+        int heroCount = roster.heroes.Length;
+        var models = new GameObject[heroCount];
+        var stages = new Renderer[heroCount];
+        for (int i = 0; i < heroCount; i++)
         {
             var hero = roster.heroes[i];
+            float x = heroCount == 1 ? -2.6f : Mathf.Lerp(-3.9f, -1.3f, i / (float)(heroCount - 1));
+            var position = new Vector3(x, 0f, 0f);
+
+            var stage = GameObject.CreatePrimitive(PrimitiveType.Cylinder);   // keeps its collider: clicking the stage works too
+            stage.name = "Stage " + hero.displayName;
+            stage.transform.SetParent(showcase, false);
+            stage.transform.position = position + Vector3.down * 0.05f;
+            stage.transform.localScale = new Vector3(2.1f, 0.05f, 2.1f);
+            stages[i] = stage.GetComponent<Renderer>();
+            stages[i].sharedMaterial = stageMaterial;
+
             var go = (GameObject)PrefabUtility.InstantiatePrefab(hero.prefab, showcase);
             go.name = "Hero " + hero.displayName;
-            go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.identity;
+            Vector3 toCamera = camGo.transform.position - position;
+            toCamera.y = 0f;
+            go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(toCamera));
             go.transform.localScale = Vector3.one * hero.menuScale;
-            go.SetActive(i == 0);
+
+            // A capsule around the hero so the mouse can click it.
+            Bounds b = new Bounds(position, Vector3.one);
+            var renderers = go.GetComponentsInChildren<Renderer>();
+            if (renderers.Length > 0) { b = renderers[0].bounds; foreach (var r in renderers) b.Encapsulate(r.bounds); }
+            var capsule = go.AddComponent<CapsuleCollider>();
+            float s = hero.menuScale;
+            capsule.height = b.size.y / s;
+            capsule.radius = Mathf.Max(b.size.x, b.size.z) * 0.35f / s;
+            capsule.center = new Vector3(0f, (b.center.y - position.y) / s, 0f);
             models[i] = go;
         }
 
@@ -906,8 +933,8 @@ public static class CoinDodgeSetup
         var menu = canvas.gameObject.AddComponent<MainMenu>();
         menu.gameSceneName = Path.GetFileNameWithoutExtension(GameScene);
         menu.roster = roster;
-        menu.showcaseRoot = showcase;
         menu.showcaseModels = models;
+        menu.heroStages = stages;
 
         var title = CreateText(canvas, "Title", GameTitle, 130, TitleColor, new Vector2(430, 340), new Vector2(1100, 180));
         title.fontStyle = FontStyle.Bold;
@@ -920,16 +947,17 @@ public static class CoinDodgeSetup
         AddButton(main, "SETTINGS", new Vector2(430, -110), menu.OpenSettings);
         AddButton(main, "CREDITS", new Vector2(430, -230), menu.OpenCredits);
 
-        var heroName = CreateText(main, "Hero Name", roster.heroes[0].displayName, 64, Color.white, new Vector2(-310, -330), new Vector2(360, 90));
-        heroName.fontStyle = FontStyle.Bold;
-        AddOutline(heroName);
-        menu.heroNameText = heroName;
-        // < > are for the mouse; keyboard / gamepad use ← → / LB RB (not part of D-pad navigation)
-        foreach (var arrow in new[] { AddButton(main, "<", new Vector2(-560, -330), menu.PreviousHero, new Vector2(110, 90)),
-                                      AddButton(main, ">", new Vector2(-60, -330), menu.NextHero, new Vector2(110, 90)) })
-            arrow.navigation = new Navigation { mode = Navigation.Mode.None };
-        AddPrompt(CreateText(main, "Hero Hint", "CHOOSE YOUR HERO", 32, new Color(1f, 0.95f, 0.8f), new Vector2(-310, -410), new Vector2(700, 50)),
-                  "CHOOSE YOUR HERO  ( ← → )", "CHOOSE YOUR HERO  ( LB / RB )");
+        // Hero names: MainMenu keeps each one under its hero's feet (#30)
+        menu.heroNameTexts = new Text[heroCount];
+        for (int i = 0; i < heroCount; i++)
+        {
+            var heroName = CreateText(main, "Hero Name " + roster.heroes[i].displayName, roster.heroes[i].displayName, 56,
+                                      Color.white, new Vector2(-560 + 500 * i, -330), new Vector2(360, 90));
+            heroName.raycastTarget = false;
+            menu.heroNameTexts[i] = heroName;
+        }
+        AddPrompt(CreateText(main, "Hero Hint", "CLICK A HERO TO CHOOSE", 34, new Color(1f, 0.95f, 0.8f), new Vector2(-400, -460), new Vector2(800, 50)),
+                  "CLICK A HERO TO CHOOSE  ( ← → )", "CHOOSE YOUR HERO  ( LB / RB )");
         menu.mainPanel = main.gameObject;
         menu.bestText = CreateText(main, "Best", "", 40, TitleColor, new Vector2(430, -345), new Vector2(600, 60));
 

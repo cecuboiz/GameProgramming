@@ -11,6 +11,9 @@ public class HUD : MonoBehaviour
     public Text timeText;
     public Text carText;      // health bar of the car you drive
     public Text promptText;   // "E  DRIVE" next to a car
+    public Text gunsText;     // "GUNS  2/4" (#30)
+
+    int shownGuns = -1;
 
     const string FullHeart = "<color=#FF4D4D>♥</color>";
     const string EmptyHeart = "<color=#3A3A44>♥</color>";
@@ -33,6 +36,13 @@ public class HUD : MonoBehaviour
             for (int i = 0; i < player.maxHearts; i++)
                 sb.Append(i < player.Hearts ? FullHeart : EmptyHeart).Append(' ');
             heartsText.text = sb.ToString();
+        }
+
+        if (gunsText != null && Upgrades.OwnedWeaponCount != shownGuns)
+        {
+            shownGuns = Upgrades.OwnedWeaponCount;
+            gunsText.text = "GUNS  " + shownGuns + "/" + Upgrades.WeaponSlots +
+                            (shownGuns > 1 ? GameInput.Prompt("   (Q switch)", "   (X switch)") : "");
         }
 
         UpdateCar(player);

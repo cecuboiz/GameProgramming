@@ -35,7 +35,8 @@ public static class Upgrades
         new Info { card = Card.LightningBall, title = "LIGHTNING BALL", description = "Lightning jumps to\n+1 more monster",         maxLevel = 3 },
         new Info { card = Card.PoisonBall,    title = "POISON BALL",    description = "Poison deals damage\nover time",            maxLevel = 3 },
 
-        // Weapons (#24): one gun at a time, a card switches to it.
+        // Weapons (#24): one gun at a time. Since #30 they are hidden in the city instead of
+        // being level-up cards; the entries stay for their names and pictures.
         new Info { card = Card.WeaponPistol,  title = "PISTOL",      description = "Balanced gun\n(the starting weapon)", maxLevel = 1, weapon = 0 },
         new Info { card = Card.WeaponRifle,   title = "RIFLE",       description = "Shoots 2x faster,\nsmaller balls",     maxLevel = 1, weapon = 1 },
         new Info { card = Card.WeaponCannon,  title = "HAND CANNON", description = "Slow, huge balls\n+2 damage",          maxLevel = 1, weapon = 2 },
@@ -47,10 +48,55 @@ public static class Upgrades
     // The gun in the hero's hand (index into WeaponRoster.weapons).
     public static int WeaponIndex { get; private set; }
 
+    // Guns are found hidden in the city (#30), not picked from cards. The pistol you have from the start.
+    public const int WeaponSlots = 4;
+    static bool[] ownedWeapons = { true, false, false, false };
+
     public static void Reset()
     {
         levels = new int[All.Length];
         WeaponIndex = 0;
+        ownedWeapons = new[] { true, false, false, false };
+    }
+
+    public static bool OwnsWeapon(int index) { return index >= 0 && index < WeaponSlots && ownedWeapons[index]; }
+
+    public static int OwnedWeaponCount
+    {
+        get { int n = 0; foreach (bool owned in ownedWeapons) if (owned) n++; return n; }
+    }
+
+    public static string WeaponTitle(int index)
+    {
+        foreach (Info info in All) if (info.weapon == index) return info.title;
+        return "GUN";
+    }
+
+    // Picked up a hidden gun: it's yours and goes straight into your hand.
+    public static void FindWeapon(int index)
+    {
+        if (index < 0 || index >= WeaponSlots) return;
+        ownedWeapons[index] = true;
+        Equip(index);
+    }
+
+    // Q / gamepad X: the next gun you own.
+    public static bool CycleWeapon()
+    {
+        for (int step = 1; step < WeaponSlots; step++)
+        {
+            int next = (WeaponIndex + step) % WeaponSlots;
+            if (!ownedWeapons[next]) continue;
+            Equip(next);
+            return true;
+        }
+        return false;
+    }
+
+    static void Equip(int index)
+    {
+        WeaponIndex = index;
+        if (BallShooter.Instance != null) BallShooter.Instance.EquipCurrentWeapon();
     }
 
     public static int Level(Card card) { return levels[(int)card]; }
@@ -73,11 +119,7 @@ public static class Upgrades
         levels[(int)info.card]++;
         if (info.card == Card.ExtraHeart && PlayerController.Instance != null)
             PlayerController.Instance.AddHeart();
-        if (info.IsWeapon)
-        {
-            WeaponIndex = info.weapon;
-            if (BallShooter.Instance != null) BallShooter.Instance.EquipCurrentWeapon();
-        }
+        if (info.IsWeapon) FindWeapon(info.weapon);
         Debug.Log($"Upgrade: {info.title} -> Lv {Level(info.card)}");
     }
 

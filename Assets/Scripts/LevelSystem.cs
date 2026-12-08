@@ -83,7 +83,10 @@ public class LevelSystem : MonoBehaviour
         bool ballCardsOnly = BallElements.Owned().Count == 0;
         var pool = new System.Collections.Generic.List<Upgrades.Info>();
         foreach (Upgrades.Info info in Upgrades.All)
+        {
+            if (info.IsWeapon) continue;   // guns are found hidden in the city (#30)
             if (!Upgrades.IsMaxed(info) && (!ballCardsOnly || BallElements.IsBallCard(info.card))) pool.Add(info);
+        }
 
         pending--;
         if (pool.Count == 0) return;   // everything maxed: nothing to choose
