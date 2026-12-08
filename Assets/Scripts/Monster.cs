@@ -17,6 +17,13 @@ public class Monster : MonoBehaviour
     int hp;
     CharacterModel look;
 
+    // Ball type effects (#20)
+    float slowFactor = 1f;
+    float slowUntil;
+    int poisonTicks;
+    float poisonInterval;
+    float nextPoisonTick;
+
     void Start()
     {
         hp = maxHp;
@@ -34,7 +41,18 @@ public class Monster : MonoBehaviour
             float dx = player.transform.position.x - transform.position.x;
             dir.x = Mathf.Clamp(dx, -1f, 1f) * homing;
         }
-        transform.position += dir.normalized * speed * Time.deltaTime;
+        bool slowed = Time.time < slowUntil;
+        transform.position += dir.normalized * speed * (slowed ? slowFactor : 1f) * Time.deltaTime;
+        UpdatePoison();
+        if (IsDead) return;   // the poison may have killed it
+
+        if (look != null)
+        {
+            Color tint = Color.white;
+            if (slowed) tint = BallElements.IceTint;
+            if (poisonTicks > 0) tint = slowed ? Color.Lerp(tint, BallElements.PoisonTint, 0.5f) : BallElements.PoisonTint;
+            look.SetTint(tint);
+        }
 
         Stage stage = Stage.Instance;
         if (stage != null)
@@ -48,20 +66,51 @@ public class Monster : MonoBehaviour
 
     public void TakeHit(int damage, Vector3 push)
     {
+        TakeHit(damage, push, Color.white, false);
+    }
+
+    // silent = no hit sound / hit animation (used by explosions, lightning, poison).
+    public void TakeHit(int damage, Vector3 push, Color numberColor, bool silent)
+    {
         if (IsDead) return;
         hp -= damage;
         Effects.Flash(look);
-        DamageNumbers.Show(transform.position + Vector3.up * 1.2f, "-" + damage, Color.white);
+        DamageNumbers.Show(transform.position + Vector3.up * 1.2f, "-" + damage, numberColor);
         if (hp <= 0)
         {
             Die();
             return;
         }
 
-        SoundFX.Play(SoundFX.Sound.Hit);
+        if (!silent) SoundFX.Play(SoundFX.Sound.Hit);
         push.y = 0;
         transform.position += push;
-        if (look != null) look.PlayHit();
+        if (look != null && !silent) look.PlayHit();
+    }
+
+    // Ice: walk at factor x speed for a while (the stronger slow wins).
+    public void ApplySlow(float factor, float duration)
+    {
+        if (IsDead) return;
+        if (Time.time >= slowUntil || factor < slowFactor) slowFactor = factor;
+        slowUntil = Mathf.Max(slowUntil, Time.time + duration);
+    }
+
+    // Poison: 1 damage every interval, ticks times. A new dose refreshes it.
+    public void ApplyPoison(int ticks, float interval)
+    {
+        if (IsDead) return;
+        if (poisonTicks == 0) nextPoisonTick = Time.time + interval;
+        poisonTicks = Mathf.Max(poisonTicks, ticks);
+        poisonInterval = interval;
+    }
+
+    void UpdatePoison()
+    {
+        if (poisonTicks <= 0 || Time.time < nextPoisonTick) return;
+        poisonTicks--;
+        nextPoisonTick += poisonInterval;
+        TakeHit(1, Vector3.zero, BallElements.PoisonTint, true);
     }
 
     // Thrown back without damage (e.g. after it hit the hero).
@@ -76,6 +125,7 @@ public class Monster : MonoBehaviour
     {
         IsDead = true;
         GetComponent<Collider>().enabled = false;
+        if (look != null) look.SetTint(Color.white);
         if (look != null) look.PlayDie();
         Effects.Spawn(deathEffect, transform.position + Vector3.up * 0.3f);
         SoundFX.Play(deathSound);

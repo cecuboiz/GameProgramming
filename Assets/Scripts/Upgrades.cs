@@ -4,7 +4,8 @@ using UnityEngine;
 // Gameplay scripts read the derived values (fire rate, damage, ...) from here.
 public static class Upgrades
 {
-    public enum Card { RapidFire, MultiShot, HeavyBall, BigBall, Bouncy, SwiftFeet, FastBall, ExtraHeart }
+    public enum Card { RapidFire, MultiShot, HeavyBall, BigBall, Bouncy, SwiftFeet, FastBall, ExtraHeart,
+                       FireBall, IceBall, LightningBall, PoisonBall }
 
     public class Info
     {
@@ -24,6 +25,12 @@ public static class Upgrades
         new Info { card = Card.SwiftFeet,  title = "SWIFT FEET",  description = "Move 15% faster",                      maxLevel = 3 },
         new Info { card = Card.FastBall,   title = "FAST BALL",   description = "Balls fly 20% faster",                 maxLevel = 3 },
         new Info { card = Card.ExtraHeart, title = "EXTRA HEART", description = "+1 max heart\nand heal 1 heart",       maxLevel = 3 },
+
+        // Ball types (#20): owned types take turns, shot by shot.
+        new Info { card = Card.FireBall,      title = "FIRE BALL",      description = "Explodes on hit and\nburns monsters nearby", maxLevel = 3 },
+        new Info { card = Card.IceBall,       title = "ICE BALL",       description = "Freezes monsters:\nthey walk slower",        maxLevel = 3 },
+        new Info { card = Card.LightningBall, title = "LIGHTNING BALL", description = "Lightning jumps to\n+1 more monster",         maxLevel = 3 },
+        new Info { card = Card.PoisonBall,    title = "POISON BALL",    description = "Poison deals damage\nover time",            maxLevel = 3 },
     };
 
     static int[] levels = new int[All.Length];

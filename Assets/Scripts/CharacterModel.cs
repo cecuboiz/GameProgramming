@@ -33,6 +33,11 @@ public class CharacterModel : MonoBehaviour
     float flashUntil;
     float punch;
 
+    // Color tint (ice = blue, poison = green), not shown during the white flash
+    Color tint = Color.white;
+    Color appliedTint = Color.white;
+    MaterialPropertyBlock tintBlock;
+
     // Used by the player: take model + animation names from the chosen hero.
     public void Configure(HeroRoster.Hero hero)
     {
@@ -127,6 +132,25 @@ public class CharacterModel : MonoBehaviour
 
         punch = Mathf.MoveTowards(punch, 0f, Time.deltaTime * 6f);
         model.localScale = Vector3.one * modelScale * (1f + 0.25f * punch);
+
+        Color wanted = flashing ? Color.white : tint;
+        if (wanted != appliedTint)
+        {
+            if (tintBlock == null) tintBlock = new MaterialPropertyBlock();
+            tintBlock.Clear();
+            if (wanted != Color.white)
+            {
+                tintBlock.SetColor("_BaseColor", wanted);   // URP Lit
+                tintBlock.SetColor("_Color", wanted);       // older shaders
+            }
+            foreach (Renderer r in renderers) r.SetPropertyBlock(tintBlock);
+            appliedTint = wanted;
+        }
+    }
+
+    public void SetTint(Color color)
+    {
+        tint = color;
     }
 
     // Hide / show the model (used for blinking while invincible).

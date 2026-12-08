@@ -5,7 +5,7 @@ using UnityEngine;
 public class SoundFX : MonoBehaviour
 {
     // New sounds go at the end: monsters store their death sound as a number.
-    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp }
+    public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp, Fire, Ice, Zap, Poison }
 
     public static SoundFX Instance { get; private set; }
 
@@ -21,6 +21,10 @@ public class SoundFX : MonoBehaviour
     public AudioClip click;
     public AudioClip hurt;
     public AudioClip levelUp;
+    public AudioClip fire;
+    public AudioClip ice;
+    public AudioClip zap;
+    public AudioClip poison;
 
     const int Voices = 10;            // how many sounds can overlap
     const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
@@ -56,6 +60,10 @@ public class SoundFX : MonoBehaviour
             hurt != null ? hurt : Sweep("Hurt", 0.28f, 320f, 140f, Wave.Square, 0.2f, 0.5f, vibrato: 30f),
             levelUp != null ? levelUp : Notes("LevelUp", new[] { 523.25f, 659.25f, 783.99f, 1046.5f },   // C5 E5 G5 C6
                                               new[] { 0.08f, 0.08f, 0.08f, 0.4f }, 0.35f),
+            fire != null ? fire : Sweep("Fire", 0.3f, 180f, 50f, Wave.Sine, 0.75f, 0.6f),                 // boom
+            ice != null ? ice : Notes("Ice", new[] { 2093f, 2637f }, new[] { 0.05f, 0.14f }, 0.22f),       // crystal tink
+            zap != null ? zap : Sweep("Zap", 0.14f, 1800f, 600f, Wave.Square, 0.35f, 0.28f, vibrato: 60f),  // buzz
+            poison != null ? poison : Sweep("Poison", 0.18f, 260f, 420f, Wave.Sine, 0.1f, 0.4f, vibrato: 25f), // bubble
         };
         lastPlayed = new float[clips.Length];
         for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;

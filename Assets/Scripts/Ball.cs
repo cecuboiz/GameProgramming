@@ -9,17 +9,20 @@ public class Ball : MonoBehaviour
     public int damage = 1;
     public float knockback = 0.6f;
 
+    public BallElement element;
+
     Vector3 direction;
     float speed;
     float radius;
     int bounces;
 
-    public void Init(Vector3 dir, float spd, int dmg, int bounceLimit)
+    public void Init(Vector3 dir, float spd, int dmg, int bounceLimit, BallElement type)
     {
         direction = dir;
         speed = spd;
         damage = dmg;
         maxBounces = bounceLimit;
+        element = type;
         radius = transform.localScale.x / 2f;
         Destroy(gameObject, lifeTime);
     }
@@ -62,6 +65,7 @@ public class Ball : MonoBehaviour
         Vector3 contact = other.ClosestPoint(transform.position);
         Effects.HitSpark(contact);
         monster.TakeHit(damage, direction * knockback);
+        BallElements.OnHit(element, monster, contact);
 
         // Bounce away from the side of the monster that was hit.
         Vector3 normal = transform.position - contact;

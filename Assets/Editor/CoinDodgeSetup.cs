@@ -190,6 +190,7 @@ public static class CoinDodgeSetup
     class FxSet
     {
         public GameObject hitSpark, coinSparkle, deathBlue, deathRed;
+        public GameObject fireBurst, iceBurst, poisonBurst;   // ball types (#20)
         public Material flash;
         public VolumeProfile gamePost, menuPost;
     }
@@ -275,6 +276,12 @@ public static class CoinDodgeSetup
                 count: 22, speed: new Vector2(2.5f, 6f), size: new Vector2(0.12f, 0.28f), life: 0.8f, gravity: 1.5f, material: particle),
             deathRed = BuildBurst("FX_Death_Red", new Color(1f, 0.25f, 0.2f), new Color(1f, 0.7f, 0.3f),
                 count: 30, speed: new Vector2(3f, 7f), size: new Vector2(0.14f, 0.32f), life: 0.9f, gravity: 1.5f, material: particle),
+            fireBurst = BuildBurst("FX_Fire", new Color(1f, 0.85f, 0.2f), new Color(1f, 0.3f, 0.05f),
+                count: 26, speed: new Vector2(3f, 7f), size: new Vector2(0.12f, 0.3f), life: 0.45f, gravity: -0.4f, material: particle),
+            iceBurst = BuildBurst("FX_Ice", new Color(0.85f, 0.97f, 1f), new Color(0.4f, 0.8f, 1f),
+                count: 14, speed: new Vector2(1.5f, 4f), size: new Vector2(0.08f, 0.18f), life: 0.5f, gravity: 1f, material: particle),
+            poisonBurst = BuildBurst("FX_Poison", new Color(0.55f, 1f, 0.25f), new Color(0.2f, 0.6f, 0.1f),
+                count: 12, speed: new Vector2(0.8f, 2f), size: new Vector2(0.1f, 0.22f), life: 0.8f, gravity: -0.5f, material: particle),
         };
     }
 
@@ -428,6 +435,9 @@ public static class CoinDodgeSetup
         effects.hitSpark = fx.hitSpark;
         effects.coinSparkle = fx.coinSparkle;
         effects.flashMaterial = fx.flash;
+        effects.fireBurst = fx.fireBurst;
+        effects.iceBurst = fx.iceBurst;
+        effects.poisonBurst = fx.poisonBurst;
         new GameObject("Sound FX").AddComponent<SoundFX>();
         new GameObject("Music").AddComponent<MusicPlayer>().track = MusicPlayer.Track.Game;
 

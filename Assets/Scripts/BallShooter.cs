@@ -13,6 +13,7 @@ public class BallShooter : MonoBehaviour
     public float multiShotSpread = 10f;                   // degrees between balls of one Multi Shot
 
     float nextFireTime;
+    int nextElement;   // owned ball types take turns
     Camera cam;
 
     void Start()
@@ -42,10 +43,15 @@ public class BallShooter : MonoBehaviour
     // One ball, or a fan of balls with the Multi Shot upgrade.
     void FireVolley(Vector3 dir)
     {
+        var owned = BallElements.Owned();
         int count = 1 + Upgrades.ExtraBalls;
         float start = -multiShotSpread * (count - 1) / 2f;
         for (int i = 0; i < count; i++)
-            Fire(Quaternion.Euler(0f, start + multiShotSpread * i, 0f) * dir);
+        {
+            BallElement element = BallElement.Normal;
+            if (owned.Count > 0) element = owned[nextElement++ % owned.Count];
+            Fire(Quaternion.Euler(0f, start + multiShotSpread * i, 0f) * dir, element);
+        }
         SoundFX.Play(SoundFX.Sound.Shoot);
     }
 
@@ -65,22 +71,23 @@ public class BallShooter : MonoBehaviour
         return true;
     }
 
-    void Fire(Vector3 dir)
+    void Fire(Vector3 dir, BallElement element)
     {
         GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        ball.name = "Ball";
+        ball.name = element == BallElement.Normal ? "Ball" : element + " Ball";
         ball.transform.position = transform.position + dir * 0.8f;
         ball.transform.localScale = Vector3.one * ballSize * Upgrades.BallSizeMultiplier;
         ball.GetComponent<Collider>().isTrigger = true;
+        Color color = BallElements.BallColor(element, ballColor);
         Material mat = ball.GetComponent<Renderer>().material;
-        mat.color = ballColor;
+        mat.color = color;
         mat.EnableKeyword("_EMISSION");                    // glows with bloom
-        mat.SetColor("_EmissionColor", ballColor * ballGlow);
+        mat.SetColor("_EmissionColor", color * ballGlow);
 
         Rigidbody rb = ball.AddComponent<Rigidbody>();
         rb.isKinematic = true;
 
         ball.AddComponent<Ball>().Init(dir, ballSpeed * Upgrades.BallSpeedMultiplier,
-                                       damage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces);
+                                       damage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element);
     }
 }
