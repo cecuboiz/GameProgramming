@@ -8,6 +8,8 @@ public class BallShooter : MonoBehaviour
     public float ballSize = 0.4f;
     public Color ballColor = new Color(1f, 0.85f, 0.1f); // yellow, so it stands out on the floor
     public float ballGlow = 1.6f;                         // emission strength (bloom makes it shine)
+    public float elementGlow = 1.15f;                     // lower, so fire / ice keep their color under bloom
+    public float trailTime = 0.22f;
     public int damage = 1;
     public int maxBounces = 5;
     public float multiShotSpread = 10f;                   // degrees between balls of one Multi Shot
@@ -15,6 +17,7 @@ public class BallShooter : MonoBehaviour
     float nextFireTime;
     int nextElement;   // owned ball types take turns
     Camera cam;
+    readonly Material[] trailMaterials = new Material[5];   // one per BallElement
 
     void Start()
     {
@@ -82,12 +85,33 @@ public class BallShooter : MonoBehaviour
         Material mat = ball.GetComponent<Renderer>().material;
         mat.color = color;
         mat.EnableKeyword("_EMISSION");                    // glows with bloom
-        mat.SetColor("_EmissionColor", color * ballGlow);
+        mat.SetColor("_EmissionColor", color * (element == BallElement.Normal ? ballGlow : elementGlow));
+        AddTrail(ball, element, color);
 
         Rigidbody rb = ball.AddComponent<Rigidbody>();
         rb.isKinematic = true;
 
         ball.AddComponent<Ball>().Init(dir, ballSpeed * Upgrades.BallSpeedMultiplier,
                                        damage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element);
+    }
+
+    // A colored tail behind the ball, so each ball type is easy to tell apart.
+    void AddTrail(GameObject ball, BallElement element, Color color)
+    {
+        if (Effects.Instance == null || Effects.Instance.flashMaterial == null) return;
+        int i = (int)element;
+        if (trailMaterials[i] == null)
+        {
+            trailMaterials[i] = new Material(Effects.Instance.flashMaterial);
+            trailMaterials[i].SetColor("_BaseColor", color * 1.4f);
+        }
+
+        TrailRenderer trail = ball.AddComponent<TrailRenderer>();
+        trail.sharedMaterial = trailMaterials[i];
+        trail.time = element == BallElement.Normal ? trailTime * 0.5f : trailTime;
+        trail.widthMultiplier = ball.transform.localScale.x * (element == BallElement.Normal ? 0.5f : 0.9f);
+        trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        trail.minVertexDistance = 0.1f;
     }
 }

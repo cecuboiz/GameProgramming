@@ -11,12 +11,30 @@ public static class BallElements
     {
         switch (element)
         {
-            case BallElement.Fire: return new Color(1f, 0.42f, 0.08f);
-            case BallElement.Ice: return new Color(0.45f, 0.85f, 1f);
-            case BallElement.Lightning: return new Color(0.8f, 0.65f, 1f);
-            case BallElement.Poison: return new Color(0.45f, 1f, 0.2f);
+            case BallElement.Fire: return new Color(1f, 0.28f, 0.04f);
+            case BallElement.Ice: return new Color(0.25f, 0.7f, 1f);
+            case BallElement.Lightning: return new Color(0.7f, 0.4f, 1f);
+            case BallElement.Poison: return new Color(0.35f, 1f, 0.12f);
             default: return normal;
         }
+    }
+
+    public static string Name(BallElement element)
+    {
+        switch (element)
+        {
+            case BallElement.Fire: return "FIRE";
+            case BallElement.Ice: return "ICE";
+            case BallElement.Lightning: return "LIGHTNING";
+            case BallElement.Poison: return "POISON";
+            default: return "NORMAL";
+        }
+    }
+
+    public static bool IsBallCard(Upgrades.Card card)
+    {
+        return card == Upgrades.Card.FireBall || card == Upgrades.Card.IceBall
+            || card == Upgrades.Card.LightningBall || card == Upgrades.Card.PoisonBall;
     }
 
     public static readonly Color PoisonTint = new Color(0.55f, 1f, 0.45f);

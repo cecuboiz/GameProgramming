@@ -499,6 +499,10 @@ public static class CoinDodgeSetup
         Anchor(level.levelText, new Vector2(0.5f, 0f), new Vector2(0, 72), TextAnchor.LowerCenter);
         level.levelText.rectTransform.pivot = new Vector2(0.5f, 0f);
 
+        level.ballsText = CreateText(canvas, "Balls", "BALLS: NORMAL", 40, Color.white, Vector2.zero, new Vector2(900, 70));
+        Anchor(level.ballsText, new Vector2(0, 0), new Vector2(40, 30), TextAnchor.LowerLeft);
+        level.ballsText.supportRichText = true;
+
         // Level-up panel: dark overlay over the whole screen
         var panel = CreateEmptyPanel(canvas, "Level Up Panel");
         var overlay = panel.gameObject.AddComponent<Image>();

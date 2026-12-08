@@ -15,6 +15,7 @@ public class LevelSystem : MonoBehaviour
     [Header("HUD")]
     public Text levelText;
     public RectTransform xpFill;          // its anchorMax.x is the bar fill (0..1)
+    public Text ballsText;                // which ball types we shoot, e.g. "BALLS: FIRE ICE"
 
     [Header("Level-up panel")]
     public GameObject panel;
@@ -63,6 +64,7 @@ public class LevelSystem : MonoBehaviour
         }
 
         if (levelText != null) levelText.text = "LV " + Level;
+        if (ballsText != null) ballsText.text = BallsLabel();
         if (xpFill != null)
         {
             float fill = Mathf.Clamp01((xp - levelStartXp) / (float)(nextLevelXp - levelStartXp));
@@ -73,9 +75,11 @@ public class LevelSystem : MonoBehaviour
     void Open()
     {
         // Pick up to 3 different cards that are not maxed yet.
+        // Until the hero has a ball type, only ball type cards are offered.
+        bool ballCardsOnly = BallElements.Owned().Count == 0;
         var pool = new System.Collections.Generic.List<Upgrades.Info>();
         foreach (Upgrades.Info info in Upgrades.All)
-            if (!Upgrades.IsMaxed(info)) pool.Add(info);
+            if (!Upgrades.IsMaxed(info) && (!ballCardsOnly || BallElements.IsBallCard(info.card))) pool.Add(info);
 
         pending--;
         if (pool.Count == 0) return;   // everything maxed: nothing to choose
@@ -104,6 +108,19 @@ public class LevelSystem : MonoBehaviour
         panel.SetActive(true);
         SoundFX.Play(SoundFX.Sound.LevelUp, 0f);
         Debug.Log("LEVEL UP! Level " + Level);
+    }
+
+    string BallsLabel()
+    {
+        var owned = BallElements.Owned();
+        if (owned.Count == 0) owned.Add(BallElement.Normal);
+        var sb = new System.Text.StringBuilder("BALLS: ");
+        foreach (BallElement e in owned)
+        {
+            Color c = BallElements.BallColor(e, new Color(1f, 0.85f, 0.1f));
+            sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(c)).Append('>').Append(BallElements.Name(e)).Append("</color>  ");
+        }
+        return sb.ToString();
     }
 
     public void Choose(int index)

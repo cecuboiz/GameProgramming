@@ -8,6 +8,7 @@ public class Ball : MonoBehaviour
     public int maxBounces = 5;
     public int damage = 1;
     public float knockback = 0.6f;
+    public float maxAhead = 17f;   // just past the top of the screen: no hitting monsters we can't see yet
 
     public BallElement element;
 
@@ -36,7 +37,7 @@ public class Ball : MonoBehaviour
         if (stage != null)
         {
             float z = transform.position.z;
-            if (z > stage.ScrollZ + 40f || z < stage.ScrollZ - 12f)
+            if (z > stage.ScrollZ + maxAhead || z < stage.ScrollZ - 12f)
                 Destroy(gameObject);
         }
     }
