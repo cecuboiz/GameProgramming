@@ -60,9 +60,11 @@ public static class CityBuilder
     class Mats
     {
         public Material asphalt, lot, sidewalk, grass, marking, barrier, pole, glow, trunk, leaves;
+        public Material pool;   // warm light circle on the ground under a street lamp (night)
     }
 
     static System.Random rng;
+    static System.Random flickerRng;
 
     public static bool PacksPresent(out string missing)
     {
@@ -78,6 +80,7 @@ public static class CityBuilder
     public static Result Build()
     {
         rng = new System.Random(Seed);
+        flickerRng = new System.Random(Seed + 1);
         hiddenSpots = new List<Vector3>();
         EnsureFolder(MaterialDir);
         EnsureFolder(PrefabDir);
@@ -342,7 +345,27 @@ public static class CityBuilder
         head.transform.localPosition = new Vector3(0f, 3.25f, 0f);
         head.transform.localScale = new Vector3(0.45f, 0.18f, 0.45f);
         head.GetComponent<Renderer>().sharedMaterial = mats.glow;
+
+        // Night: the circle of light on the ground under it.
+        var pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        pool.name = "Light Pool";
+        Object.DestroyImmediate(pool.GetComponent<Collider>());
+        pool.transform.SetParent(lamp, false);
+        pool.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+        pool.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        pool.transform.localScale = new Vector3(7f, 7f, 1f);
+        var poolRenderer = pool.GetComponent<Renderer>();
+        poolRenderer.sharedMaterial = mats.pool;
+        poolRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        poolRenderer.receiveShadows = false;
         SetStatic(lamp.gameObject);
+
+        // About one lamp in six is broken and flickers (horror night).
+        if (flickerRng.NextDouble() < 0.17)   // own random: the city layout stays the same
+        {
+            var flicker = lamp.gameObject.AddComponent<LampFlicker>();
+            flicker.lights = new[] { head.GetComponent<Renderer>(), poolRenderer };
+        }
     }
 
     static void BuildBarriers(Transform city, Material material)
@@ -543,7 +566,46 @@ public static class CityBuilder
             glow = Mat("City_LampGlow", new Color(1f, 0.9f, 0.7f), null, 0.5f, Vector2.one, new Color(1f, 0.8f, 0.5f) * 2.2f),
             trunk = Mat("City_TreeTrunk", new Color(0.42f, 0.28f, 0.17f), null, 0.1f, Vector2.one),
             leaves = Mat("City_Leaves", new Color(0.3f, 0.62f, 0.25f), null, 0.15f, Vector2.one),
+            pool = PoolMaterial(),
         };
+    }
+
+    // Night: a soft warm circle of light on the ground (additive, lights nothing, costs nothing).
+    static Material PoolMaterial()
+    {
+        Texture2D tex = MakeTexture("LampPool", PoolPixels, 128);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex));
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.SaveAndReimport();
+
+        string path = MaterialDir + "/City_LampPool.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.SetTexture("_BaseMap", tex);
+        mat.SetFloat("_Surface", 1f);   // transparent
+        mat.SetFloat("_Blend", 2f);     // additive
+        mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+        mat.SetFloat("_ZWrite", 0f);
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        mat.SetColor("_BaseColor", new Color(1f, 0.72f, 0.4f, 0.55f));
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    static Color PoolPixels(int x, int y, int size, System.Random noise)
+    {
+        float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
+        float d = Mathf.Sqrt(dx * dx + dy * dy);
+        float a = Mathf.Clamp01(1f - d);
+        a = a * a * (3f - 2f * a);   // smooth edge
+        return new Color(1f, 1f, 1f, a);
     }
 
     static Material Mat(string name, Color color, Texture2D texture, float smoothness, Vector2 tiling, Color? emission = null)

@@ -63,7 +63,9 @@ public static class CoinDodgeSetup
         GameObject coin = BuildCoinPrefab();
         Material redSlime = BuildRedSlimeMaterial();
         FxSet fx = BuildEffects();
-        fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 0.7f, vignette: 0.3f, saturation: 18f, contrast: 10f);
+        // Game: night city, colder and darker at the edges (horror), lamps and balls glow more.
+        fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 1.1f, vignette: 0.45f, saturation: -5f, contrast: 18f,
+                                       tint: new Color(0.86f, 0.93f, 1f));
         fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
         // Speeds are for chasing the hero through the city (#29); the hero runs 6 m/s.
         GameObject blue = BuildMonsterPrefab("Monster_Blue", null, 1, 1, 3.2f, 1f, coin, fx.deathBlue);
@@ -335,7 +337,8 @@ public static class CoinDodgeSetup
     // ------------------------------------------------------------------ post-processing (#16)
 
     // Bloom (bright things glow), vignette (darker edges), richer colors.
-    static VolumeProfile BuildPostProfile(string name, float bloom, float vignette, float saturation, float contrast)
+    static VolumeProfile BuildPostProfile(string name, float bloom, float vignette, float saturation, float contrast,
+                                          Color? tint = null)
     {
         string path = DataDir + "/" + name + ".asset";
         AssetDatabase.DeleteAsset(path);   // rebuild from scratch every time
@@ -354,6 +357,7 @@ public static class CoinDodgeSetup
         var c = profile.Add<ColorAdjustments>(true);
         c.saturation.Override(saturation);
         c.contrast.Override(contrast);
+        if (tint.HasValue) c.colorFilter.Override(tint.Value);
 
         var t = profile.Add<Tonemapping>(true);
         t.mode.Override(TonemappingMode.Neutral);
@@ -540,17 +544,29 @@ public static class CoinDodgeSetup
         cam.transform.rotation = Quaternion.Euler(14, 0, 0);
         AddPostProcessing(cam, fx.gamePost);
 
-        // Light city haze far away (#29).
+        // Horror night: dark blue-gray mist, a dark sky the same color, pale moonlight.
+        // Not pitch black: streets, monsters and the hero stay easy to see.
+        Color night = new Color(0.07f, 0.075f, 0.1f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.68f, 0.78f, 0.9f);
-        RenderSettings.fogStartDistance = 60f;    // the camera looks along the streets now
-        RenderSettings.fogEndDistance = 170f;
+        RenderSettings.fogColor = night;
+        RenderSettings.fogStartDistance = 22f;    // monsters come out of the mist
+        RenderSettings.fogEndDistance = 110f;   // gun light beams still show from far away
+        RenderSettings.skybox = null;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = night;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.2f, 0.23f, 0.33f);
+        RenderSettings.ambientEquatorColor = new Color(0.13f, 0.13f, 0.17f);
+        RenderSettings.ambientGroundColor = new Color(0.06f, 0.05f, 0.06f);
 
         var light = Object.FindAnyObjectByType<Light>();
         if (light != null)
         {
-            light.transform.rotation = Quaternion.Euler(50, -30, 0);
+            light.name = "Moonlight";
+            light.transform.rotation = Quaternion.Euler(40, -35, 0);
+            light.color = new Color(0.62f, 0.7f, 0.95f);
+            light.intensity = 0.55f;
             light.shadows = LightShadows.Soft;
         }
 
@@ -579,6 +595,16 @@ public static class CoinDodgeSetup
         player.AddComponent<CharacterModel>();          // model comes from the chosen hero
         player.AddComponent<PlayerController>().roster = roster;
         player.AddComponent<BallShooter>().weapons = weapons;
+
+        // A small warm light around the hero, so you see who is close in the dark.
+        var heroLight = new GameObject("Hero Light").AddComponent<Light>();
+        heroLight.transform.SetParent(player.transform, false);
+        heroLight.transform.localPosition = new Vector3(0f, 2.2f, 0f);
+        heroLight.type = LightType.Point;
+        heroLight.range = 9f;
+        heroLight.intensity = 2.2f;
+        heroLight.color = new Color(1f, 0.85f, 0.65f);
+        heroLight.shadows = LightShadows.None;
 
         var spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
         spawner.blueMonster = blue;
