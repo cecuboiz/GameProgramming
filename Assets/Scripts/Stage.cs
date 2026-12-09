@@ -17,11 +17,11 @@ public class Stage : MonoBehaviour
     public Camera followCamera;
     // Higher and further back than a tight shooter camera: you see the streets around you
     // and the monsters coming (easier to play).
-    public float distance = 6.2f;         // meters behind the hero
-    public float driveDistance = 9f;      // further back in a car
-    public float pivotHeight = 1.6f;      // the point the camera turns around (above the hero's feet)
+    public float distance = 8f;           // meters behind the hero
+    public float driveDistance = 10.5f;     // further back in a car
+    public float pivotHeight = 1.8f;      // the point the camera turns around (above the hero's feet)
     public float drivePivotHeight = 2.4f;
-    public float startPitch = 24f;        // degrees looking down
+    public float startPitch = 27f;        // degrees looking down
     public float minPitch = -5f;
     public float maxPitch = 72f;          // mouse down: almost a view from above
     public float mouseSensitivity = 0.12f;   // degrees per mouse pixel

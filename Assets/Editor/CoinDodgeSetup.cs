@@ -67,7 +67,7 @@ public static class CoinDodgeSetup
         Material redSlime = BuildRedSlimeMaterial();
         FxSet fx = BuildEffects();
         // Game: night city, colder and darker at the edges (horror), lamps and balls glow more.
-        fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 1.1f, vignette: 0.45f, saturation: -5f, contrast: 18f,
+        fx.gamePost = BuildPostProfile("PostFX_Game", bloom: 1.1f, vignette: 0.3f, saturation: -5f, contrast: 18f,
                                        tint: new Color(0.86f, 0.93f, 1f));
         fx.menuPost = BuildPostProfile("PostFX_Menu", bloom: 0.9f, vignette: 0.38f, saturation: 12f, contrast: 6f);
         // Speeds are for chasing the hero through the city (#29); the hero runs 6 m/s.
@@ -236,6 +236,9 @@ public static class CoinDodgeSetup
         return SavePrefab(root, PrefabDir + "/Coin.prefab");
     }
 
+    // Monsters light themselves a bit, so they are easy to see in the dark city.
+    const float MonsterSelfLight = 0.45f;
+
     static GameObject BuildMonsterPrefab(string name, Material material, int hp, int coins, float speed, float scale, GameObject coinPrefab, GameObject deathEffect)
     {
         var root = new GameObject(name);
@@ -250,6 +253,7 @@ public static class CoinDodgeSetup
         look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SlimePrefab);
         look.modelScale = scale;
         look.materialOverride = material;
+        look.selfLight = MonsterSelfLight;
 
         var monster = root.AddComponent<Monster>();
         monster.maxHp = hp;
@@ -278,6 +282,7 @@ public static class CoinDodgeSetup
         var look = root.AddComponent<CharacterModel>();
         look.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TurtlePrefab);
         look.modelScale = scale;
+        look.selfLight = MonsterSelfLight;
 
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 8;
@@ -317,6 +322,7 @@ public static class CoinDodgeSetup
         look.hitState = "Idle";    // a short stop when hit (the pack has no hit animation)
         look.dieState = "Die";
         look.turnSpeed = 6f;       // zombies turn slowly
+        look.selfLight = MonsterSelfLight;
 
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 3;
@@ -388,6 +394,7 @@ public static class CoinDodgeSetup
         look.modelScale = scale;
         look.turnSpeed = 6f;
         look.materialOverride = redShell;   // same texture atlas as the slimes: blue parts turn red
+        look.selfLight = MonsterSelfLight;
 
         var monster = root.AddComponent<Monster>();
         monster.maxHp = 40;
@@ -629,19 +636,19 @@ public static class CoinDodgeSetup
 
         // Horror night: dark blue-gray mist, a dark sky the same color, pale moonlight.
         // Not pitch black: streets, monsters and the hero stay easy to see.
-        Color night = new Color(0.07f, 0.075f, 0.1f);
+        Color night = new Color(0.1f, 0.11f, 0.15f);   // a bit lighter: monsters show against the mist
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogColor = night;
-        RenderSettings.fogStartDistance = 22f;    // monsters come out of the mist
-        RenderSettings.fogEndDistance = 110f;   // gun light beams still show from far away
+        RenderSettings.fogStartDistance = 30f;    // monsters come out of the mist (spawn 22-30 m: already visible)
+        RenderSettings.fogEndDistance = 130f;   // gun light beams still show from far away
         RenderSettings.skybox = null;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = night;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.2f, 0.23f, 0.33f);
-        RenderSettings.ambientEquatorColor = new Color(0.13f, 0.13f, 0.17f);
-        RenderSettings.ambientGroundColor = new Color(0.06f, 0.05f, 0.06f);
+        RenderSettings.ambientSkyColor = new Color(0.3f, 0.34f, 0.46f);
+        RenderSettings.ambientEquatorColor = new Color(0.2f, 0.2f, 0.25f);
+        RenderSettings.ambientGroundColor = new Color(0.1f, 0.09f, 0.1f);
 
         var light = Object.FindAnyObjectByType<Light>();
         if (light != null)
@@ -649,7 +656,7 @@ public static class CoinDodgeSetup
             light.name = "Moonlight";
             light.transform.rotation = Quaternion.Euler(40, -35, 0);
             light.color = new Color(0.62f, 0.7f, 0.95f);
-            light.intensity = 0.55f;
+            light.intensity = 0.8f;
             light.shadows = LightShadows.Soft;
         }
 
@@ -684,8 +691,8 @@ public static class CoinDodgeSetup
         heroLight.transform.SetParent(player.transform, false);
         heroLight.transform.localPosition = new Vector3(0f, 2.2f, 0f);
         heroLight.type = LightType.Point;
-        heroLight.range = 9f;
-        heroLight.intensity = 2.2f;
+        heroLight.range = 13f;
+        heroLight.intensity = 2.6f;
         heroLight.color = new Color(1f, 0.85f, 0.65f);
         heroLight.shadows = LightShadows.None;
 

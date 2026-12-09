@@ -1,14 +1,14 @@
 using UnityEngine;
 
 // Shoots balls where the camera looks (the crosshair, Fix #29). Hold the left mouse button
-// (or RT) to keep firing. A monster near the crosshair is hit for sure (aim help).
+// (or RT) to keep firing. A monster near the crosshair is aimed at and the balls curve to it (aim help).
 // How it shoots depends on the gun in hand (WeaponRoster) and the level-up cards.
 public class BallShooter : MonoBehaviour
 {
     public static BallShooter Instance { get; private set; }
 
     public WeaponRoster weapons;    // the 4 guns (#24); empty = plain shooting
-    public float ballSpeed = 15f;   // units per second
+    public float ballSpeed = 18f;   // units per second (faster: easier to hit walking monsters)
     public float fireRate = 0.25f;  // seconds between shots
     public float ballSize = 0.4f;
     public Color ballColor = new Color(1f, 0.85f, 0.1f); // yellow, so it stands out on the floor
@@ -38,9 +38,9 @@ public class BallShooter : MonoBehaviour
     }
 
     [Header("Aiming (Fix #29: at the crosshair in the screen center)")]
-    public float aimRange = 26f;            // monsters further away are not helped to
-    public float mouseAssist = 0.1f;        // a monster this close to the crosshair (part of the screen height) gets hit
-    public float gamepadAssist = 0.22f;     // sticks are less exact: more help
+    public float aimRange = 30f;            // monsters further away are not helped to
+    public float mouseAssist = 0.28f;       // a monster this close to the crosshair (part of the screen height) gets hit
+    public float gamepadAssist = 0.4f;     // sticks are less exact: more help
     public float reticleDistance = 5f;      // no monster near the crosshair: ground marker this far ahead
 
     AimReticle reticle;
@@ -96,7 +96,7 @@ public class BallShooter : MonoBehaviour
         {
             CharacterModel look = GetComponent<CharacterModel>();
             if (look != null) look.FaceDirection(dir);
-            FireVolley(dir);
+            FireVolley(dir, target);
             if (reticle != null) reticle.Kick();
 
             WeaponRoster.Weapon w = CurrentWeapon;
@@ -142,7 +142,7 @@ public class BallShooter : MonoBehaviour
     }
 
     // One ball, or a fan of balls (scatter gun pellets + Multi Shot upgrade).
-    void FireVolley(Vector3 dir)
+    void FireVolley(Vector3 dir, Monster target)
     {
         WeaponRoster.Weapon w = CurrentWeapon;
         int pellets = w != null ? Mathf.Max(1, w.pellets) : 1;
@@ -157,12 +157,12 @@ public class BallShooter : MonoBehaviour
             BallElement element = BallElement.Normal;
             if (owned.Count > 0) element = owned[nextElement++ % owned.Count];
             float angle = start + spread * i + Random.Range(-shake, shake);
-            Fire(Quaternion.Euler(0f, angle, 0f) * dir, element, w);
+            Fire(Quaternion.Euler(0f, angle, 0f) * dir, element, w, target);
         }
         SoundFX.Play(SoundFX.Sound.Shoot);
     }
 
-    void Fire(Vector3 dir, BallElement element, WeaponRoster.Weapon w)
+    void Fire(Vector3 dir, BallElement element, WeaponRoster.Weapon w, Monster target)
     {
         float gunSize = w != null ? w.sizeMultiplier : 1f;
         float gunSpeed = w != null ? w.speedMultiplier : 1f;
@@ -189,7 +189,7 @@ public class BallShooter : MonoBehaviour
         rb.isKinematic = true;
 
         ball.AddComponent<Ball>().Init(dir, ballSpeed * gunSpeed * Upgrades.BallSpeedMultiplier,
-                                       damage + gunDamage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element);
+                                       damage + gunDamage + Upgrades.BonusDamage, maxBounces + Upgrades.BonusBounces, element, target);
     }
 
     // A colored tail behind the ball, so each ball type is easy to tell apart.

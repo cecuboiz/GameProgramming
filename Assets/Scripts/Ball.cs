@@ -12,13 +12,17 @@ public class Ball : MonoBehaviour
 
     public BallElement element;
 
+    public float homingTurn = 200f;   // degrees per second toward the aimed monster (easier hits)
+
     Vector3 direction;
     float speed;
     float radius;
     int bounces;
+    Monster target;
 
-    public void Init(Vector3 dir, float spd, int dmg, int bounceLimit, BallElement type)
+    public void Init(Vector3 dir, float spd, int dmg, int bounceLimit, BallElement type, Monster homingTarget = null)
     {
+        target = homingTarget;
         direction = dir;
         speed = spd;
         damage = dmg;
@@ -32,6 +36,15 @@ public class Ball : MonoBehaviour
     {
         float step = speed * Time.deltaTime;
         Vector3 pos = transform.position;
+
+        // Curves a little toward the monster under the crosshair, until the first bounce.
+        if (target != null && bounces == 0 && !target.IsDead)
+        {
+            Vector3 to = target.transform.position - pos;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f)
+                direction = Vector3.RotateTowards(direction, to.normalized, homingTurn * Mathf.Deg2Rad * Time.deltaTime, 0f);
+        }
 
         // Bounce off solid things in the way.
         if (Mover.SphereCast(pos, radius, direction, step, null, out RaycastHit hit))

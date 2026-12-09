@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Replaces the cube look with a 3D model (monster or hero prefab) and drives its animations.
@@ -10,6 +11,7 @@ public class CharacterModel : MonoBehaviour
     public Material materialOverride;                     // e.g. red slime
     public RuntimeAnimatorController controllerOverride;  // our own animator (zombie: simple idle / walk / die states)
     public float turnSpeed = 12f;
+    public float selfLight = 0f;   // 0..1: the model lights itself (monsters stay visible in the dark night city)
 
     [Header("Animator state names")]
     public string idleState = "IdleBattle";
@@ -77,6 +79,16 @@ public class CharacterModel : MonoBehaviour
             }
         }
 
+        if (selfLight > 0f)
+        {
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = SelfLit(mats[i], selfLight);
+                r.sharedMaterials = mats;
+            }
+        }
+
         animator = model.GetComponentInChildren<Animator>();
         if (animator != null)
         {
@@ -87,6 +99,25 @@ public class CharacterModel : MonoBehaviour
         if (weapon != null) ApplyWeapon();
         CacheRenderers();
         lastPosition = transform.position;
+    }
+
+    // A copy of the material that glows with its own texture (emission = base map * amount).
+    // Shared by all models that use the same material, so 100 zombies make 1 extra material.
+    static readonly Dictionary<Material, Material> selfLitCache = new Dictionary<Material, Material>();
+
+    static Material SelfLit(Material source, float amount)
+    {
+        if (source == null || !source.HasProperty("_EmissionColor")) return source;
+        if (selfLitCache.TryGetValue(source, out Material lit) && lit != null) return lit;
+        lit = new Material(source) { name = source.name + " (self lit)" };
+        Texture texture = lit.HasProperty("_BaseMap") ? lit.GetTexture("_BaseMap") : lit.mainTexture;
+        if (lit.HasProperty("_EmissionMap")) lit.SetTexture("_EmissionMap", texture);
+        Color baseColor = lit.HasProperty("_BaseColor") ? lit.GetColor("_BaseColor") : Color.white;
+        lit.SetColor("_EmissionColor", baseColor * amount);
+        lit.EnableKeyword("_EMISSION");
+        lit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        selfLitCache[source] = lit;
+        return lit;
     }
 
     void CacheRenderers()
