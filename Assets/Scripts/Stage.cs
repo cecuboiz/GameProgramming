@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The city (#29): the camera, screen shake, the survival time, and the city edges.
-// Camera (Fix #29): GTA-style, behind the hero's back. Mouse (or right stick) turns it
+// Camera (Fix #29): third person, behind the hero's back. Mouse (or right stick) turns it
 // around the hero, W always walks away from the camera. In a car it swings back behind
 // the car by itself. It moves in front of walls so they never block the view;
 // anything still in the way only casts its shadow.
