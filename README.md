@@ -39,7 +39,7 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 
 ## 프로젝트 열기
 
-1. 아래 외부 에셋 2개를 Asset Store에서 임포트 (라이선스 때문에 저장소에는 포함하지 않음)
+1. 아래 외부 에셋 중 Asset Store 팩 5개를 임포트 (라이선스 때문에 저장소에는 포함하지 않음, 폰트는 이미 포함)
 2. Window → Rendering → Render Pipeline Converter → Built-in → URP, Material 관련 항목만 체크 → Scan → Convert Assets
 3. **Tools → CoinDodge → Build Everything** (머티리얼, 프리팹, 영웅 목록, MainMenu·Game 씬을 생성)
 4. `MainMenu` 씬에서 Play
