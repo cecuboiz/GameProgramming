@@ -29,6 +29,9 @@ public static class CoinDodgeSetup
     const string PistolAnimator = HeroPack + "Animator/PistolAnimator.controller";
     const string RifleAnimator = HeroPack + "Animator/AssaultRifleAnimator.controller";
     const string WeaponsPath = "Assets/Data/Weapons.asset";
+    const string ZombiePack = "Assets/Supercyan Character Pack Zombie Sample/";
+    const string ZombiePrefab = ZombiePack + "Prefabs/Base/High Quality/FreeZombie.prefab";
+    const string ZombieAnimDir = ZombiePack + "Animations/";
 
     // Our own assets
     const string MaterialDir = "Assets/Materials";
@@ -72,12 +75,13 @@ public static class CoinDodgeSetup
         GameObject red = BuildMonsterPrefab("Monster_Red", redSlime, 2, 2, 2.7f, 1.25f, coin, fx.deathRed);
         GameObject turtle = BuildTurtleMonster(coin, fx.deathTurtle);
         GameObject boss = BuildBossPrefab(coin, fx.deathBoss, blue, redSlime);
+        GameObject zombie = BuildZombieMonster(coin, fx.deathRed);
         AssetDatabase.SaveAssets();
 
         CardIcons icons = CardIconBuilder.Build(weapons);
         AssetDatabase.SaveAssets();
 
-        BuildGameScene(roster, weapons, icons, blue, red, turtle, boss, fx);
+        BuildGameScene(roster, weapons, icons, blue, red, turtle, boss, zombie, fx);
         BuildMenuScene(roster, fx.menuPost);
 
         EditorBuildSettings.scenes = new[]
@@ -96,13 +100,14 @@ public static class CoinDodgeSetup
 
     static bool CheckPacks()
     {
-        string[] needed = { SlimePrefab, SlimeMaterial, MalePrefab, FemalePrefab };
+        string[] needed = { SlimePrefab, SlimeMaterial, MalePrefab, FemalePrefab, ZombiePrefab };
         foreach (string path in needed)
         {
             if (AssetDatabase.LoadAssetAtPath<Object>(path) == null)
             {
                 EditorUtility.DisplayDialog("CoinDodge", "Missing asset:\n" + path +
-                    "\n\nImport 'RPG Monster Duo PBR Polyart' and 'Battle Royale Duo Polyart PBR' from the Asset Store first.", "OK");
+                    "\n\nImport 'RPG Monster Duo PBR Polyart', 'Battle Royale Duo Polyart PBR' and " +
+                    "'Character Pack: Zombie Sample' (Supercyan) from the Asset Store first.", "OK");
                 return false;
             }
         }
@@ -285,6 +290,84 @@ public static class CoinDodgeSetup
 
         root.AddComponent<ShellGuard>();
         return SavePrefab(root, PrefabDir + "/Monster_Turtle.prefab");
+    }
+
+    // Zombie (night city): Supercyan's free zombie. Slow shuffle, 3 HP, 2 coins, groans in the dark.
+    // The pack uses the old Standard shader (converted to URP here) and its own animator with
+    // a speed blend tree; we make a simple one with Idle / Walk / Die states for CharacterModel.
+    static GameObject BuildZombieMonster(GameObject coinPrefab, GameObject deathEffect)
+    {
+        CityBuilder.ConvertToUrp(ZombiePack);
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ZombiePrefab);
+
+        var root = new GameObject("Monster_Zombie");
+        var col = root.AddComponent<SphereCollider>();
+        col.isTrigger = true;
+        col.radius = 0.42f;
+        var rb = root.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        var look = root.AddComponent<CharacterModel>();
+        look.modelPrefab = model;
+        look.modelScale = ScaleToHeight(model, 1.4f);   // a bit taller than the chibi heroes
+        look.controllerOverride = BuildZombieAnimator();
+        look.idleState = "Idle";
+        look.moveState = "Walk";
+        look.hitState = "Idle";    // a short stop when hit (the pack has no hit animation)
+        look.dieState = "Die";
+        look.turnSpeed = 6f;       // zombies turn slowly
+
+        var monster = root.AddComponent<Monster>();
+        monster.maxHp = 3;
+        monster.coinDrop = 2;
+        monster.speed = 2.3f;
+        monster.coinPrefab = coinPrefab;
+        monster.deathEffect = deathEffect;
+        monster.deathSound = SoundFX.Sound.ZombieGroan;
+
+        root.AddComponent<ZombieGroan>();
+        return SavePrefab(root, PrefabDir + "/Monster_Zombie.prefab");
+    }
+
+    // Model scale that makes the prefab this many meters tall.
+    static float ScaleToHeight(GameObject prefab, float meters)
+    {
+        var temp = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        float height = 0f;
+        foreach (Renderer r in temp.GetComponentsInChildren<Renderer>())
+            height = Mathf.Max(height, r.bounds.max.y - temp.transform.position.y);
+        Object.DestroyImmediate(temp);
+        return height > 0.01f ? meters / height : 1f;
+    }
+
+    static RuntimeAnimatorController BuildZombieAnimator()
+    {
+        string path = DataDir + "/ZombieAnimator.controller";
+        AssetDatabase.DeleteAsset(path);   // rebuild from scratch every time
+        var controller = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(path);
+        var machine = controller.layers[0].stateMachine;
+
+        var idle = machine.AddState("Idle");
+        idle.motion = LoadClip(ZombieAnimDir + "free_sample_zombie@zombie_idle.FBX");
+        var walk = machine.AddState("Walk");
+        walk.motion = LoadClip(ZombieAnimDir + "free_sample_zombie@zombie_walk_forward.FBX");
+        var die = machine.AddState("Die");
+        die.motion = LoadClip(ZombieAnimDir + "free_sample_zombie@zombie_death_standing.FBX");
+        var attack = machine.AddState("Attack");
+        attack.motion = LoadClip(ZombieAnimDir + "free_sample_zombie@zombie_attack.FBX");
+        machine.defaultState = idle;
+
+        EditorUtility.SetDirty(controller);
+        return controller;
+    }
+
+    static AnimationClip LoadClip(string fbxPath)
+    {
+        foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            if (o is AnimationClip clip && !clip.name.StartsWith("__preview__")) return clip;
+        Debug.LogWarning("No animation in " + fbxPath);
+        return null;
     }
 
     // Boss (#23): a giant turtle (red shell, so it looks different from the blue turtle monster).
@@ -534,7 +617,7 @@ public static class CoinDodgeSetup
     // ------------------------------------------------------------------ game scene
 
     static void BuildGameScene(HeroRoster roster, WeaponRoster weapons, CardIcons icons, GameObject blue, GameObject red,
-                               GameObject turtle, GameObject boss, FxSet fx)
+                               GameObject turtle, GameObject boss, GameObject zombie, FxSet fx)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -611,6 +694,7 @@ public static class CoinDodgeSetup
         spawner.redMonster = red;
         spawner.boss = boss;
         spawner.turtleMonster = turtle;
+        spawner.zombieMonster = zombie;
 
         var effects = new GameObject("Effects").AddComponent<Effects>();
         effects.hitSpark = fx.hitSpark;

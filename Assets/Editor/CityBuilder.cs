@@ -632,7 +632,7 @@ public static class CityBuilder
     }
 
     // The packs were made for the old built-in pipeline: same textures and colors, URP Lit shader.
-    static void ConvertToUrp(string folder)
+    public static void ConvertToUrp(string folder)
     {
         Shader lit = Shader.Find("Universal Render Pipeline/Lit");
         foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { folder.TrimEnd('/') }))

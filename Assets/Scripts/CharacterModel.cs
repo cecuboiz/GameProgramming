@@ -8,6 +8,7 @@ public class CharacterModel : MonoBehaviour
     public float modelScale = 1f;
     public Vector3 modelOffset = new Vector3(0, -0.5f, 0); // object center is 0.5 above the floor
     public Material materialOverride;                     // e.g. red slime
+    public RuntimeAnimatorController controllerOverride;  // our own animator (zombie: simple idle / walk / die states)
     public float turnSpeed = 12f;
 
     [Header("Animator state names")]
@@ -77,7 +78,11 @@ public class CharacterModel : MonoBehaviour
         }
 
         animator = model.GetComponentInChildren<Animator>();
-        if (animator != null) animator.applyRootMotion = false;
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            if (controllerOverride != null) animator.runtimeAnimatorController = controllerOverride;
+        }
 
         if (weapon != null) ApplyWeapon();
         CacheRenderers();

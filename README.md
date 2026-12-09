@@ -16,6 +16,7 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 - 조작 (키보드·마우스): WASD 이동(카메라 방향 기준), 마우스로 카메라 돌리기, 왼쪽 클릭(누르고 있으면 연사)으로 화면 가운데 조준점에 공 발사, Shift 달리기, E 차 타기/내리기, Q 총 바꾸기, Esc 일시정지. 운전: W/S 가속·브레이크, A/D 핸들, Shift 터보
 - 조작 (게임패드): 왼쪽 스틱 이동, 오른쪽 스틱 카메라 돌리기, RT 발사(조준점 근처 몬스터 자동 조준), LB 달리기, Y 차 타기/내리기, X 총 바꾸기, Start 일시정지, 메뉴는 D-pad + A. 운전: RT 가속, LT 브레이크, LB 터보
 - 파랑 슬라임: 체력 1, 코인 1개 / 빨강 슬라임: 체력 2, 코인 2개, 플레이어 쪽으로 다가옴
+- 좀비: 체력 3, 코인 2개, 느리게 걸어오고 어둠 속에서 신음 소리를 냄 (8초 뒤부터, 시간이 갈수록 많아짐)
 - 하트 3개: 몬스터에게 닿으면 하트 -1, 0이 되면 GAME OVER 화면 (기록 + 다시 하기 / 메인 메뉴)
 - 코인 = 경험치: 레벨업하면 카드 3장 중 1장 선택 (공 종류: 불·얼음·번개·독 등)
 - 거북이 몬스터(크다!): 등껍질에 숨으면 공을 막음 (불·번개·독은 통함)
@@ -45,6 +46,7 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 - [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) (Dungeon Mason) — 슬라임 몬스터 (빨강 슬라임은 텍스처 색상 변환으로 직접 제작)
 - [Battle Royale Duo Polyart PBR](https://assetstore.unity.com/packages/3d/characters/humanoids/battle-royale-duo-polyart-pbr-185080) (Dungeon Mason) — 남/여 영웅
 - [City Voxel Pack](https://assetstore.unity.com/packages/3d/environments/urban/city-voxel-pack-136141) — 도시 건물 (URP Lit으로 자동 변환)
+- [Character Pack: Zombie Sample](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/character-pack-zombie-sample-131604) (Supercyan) — 좀비 (URP Lit으로 자동 변환, 애니메이터는 직접 만듦)
 - [Free low poly car pack](https://assetstore.unity.com/packages/3d/vehicles/land/free-low-poly-car-pack-274606) (Nebula) — 자동차
 
 ## 업그레이드 목록

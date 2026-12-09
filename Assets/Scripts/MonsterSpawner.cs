@@ -27,6 +27,13 @@ public class MonsterSpawner : MonoBehaviour
     public float redChanceMax = 0.5f;
     public float redChancePerSecond = 0.003f;
 
+    [Header("Zombies (night city)")]
+    public GameObject zombieMonster;
+    public float zombieFromSeconds = 8f;      // the first waves are slimes only
+    public float zombieChanceStart = 0.25f;
+    public float zombieChanceMax = 0.45f;
+    public float zombieChancePerSecond = 0.002f;
+
     [Header("Turtles (#26)")]
     public GameObject turtleMonster;
     public float turtleFromSeconds = 45f;     // no turtles before this time
@@ -91,10 +98,13 @@ public class MonsterSpawner : MonoBehaviour
         float redChance = Mathf.Min(redChanceMax, redChanceStart + t * redChancePerSecond);
         float turtleChance = t < turtleFromSeconds ? 0f
             : Mathf.Min(turtleChanceMax, (t - turtleFromSeconds) * turtleChancePerSecond + 0.05f);
+        float zombieChance = t < zombieFromSeconds ? 0f
+            : Mathf.Min(zombieChanceMax, zombieChanceStart + (t - zombieFromSeconds) * zombieChancePerSecond);
 
         for (int i = 0; i < count; i++)
         {
             GameObject prefab = Random.value < redChance ? redMonster : blueMonster;
+            if (zombieMonster != null && Random.value < zombieChance) prefab = zombieMonster;
             if (turtleMonster != null && Random.value < turtleChance) prefab = turtleMonster;
             if (prefab == null) continue;
             Vector3 pos = i == 0 ? center : map.FreeSpotNear(center, groupRadius);

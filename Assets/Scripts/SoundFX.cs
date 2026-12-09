@@ -6,7 +6,7 @@ public class SoundFX : MonoBehaviour
 {
     // New sounds go at the end: monsters store their death sound as a number.
     public enum Sound { Shoot, Hit, Coin, DeathBlue, DeathRed, PlayerDie, Click, Hurt, LevelUp, Fire, Ice, Zap, Poison, BossRoar, Block,
-                       CarDoor, Crash, Explosion }
+                       CarDoor, Crash, Explosion, ZombieGroan }
 
     public static SoundFX Instance { get; private set; }
 
@@ -31,6 +31,7 @@ public class SoundFX : MonoBehaviour
     public AudioClip carDoor;     // #29
     public AudioClip crash;
     public AudioClip explosion;
+    public AudioClip zombieGroan; // zombies
 
     const int Voices = 10;            // how many sounds can overlap
     const float MinRepeat = 0.035f;   // same sound at most every 35 ms (many hits at once)
@@ -75,6 +76,7 @@ public class SoundFX : MonoBehaviour
             carDoor != null ? carDoor : Sweep("CarDoor", 0.12f, 140f, 70f, Wave.Square, 0.5f, 0.5f),              // thunk
             crash != null ? crash : Sweep("Crash", 0.35f, 300f, 60f, Wave.Square, 0.8f, 0.55f),                  // metal bang
             explosion != null ? explosion : Sweep("Explosion", 1.1f, 120f, 30f, Wave.Sine, 0.85f, 0.75f),        // big boom
+            zombieGroan != null ? zombieGroan : Sweep("ZombieGroan", 0.95f, 118f, 72f, Wave.Triangle, 0.3f, 0.55f, vibrato: 6f), // "uuurgh"
         };
         lastPlayed = new float[clips.Length];
         for (int i = 0; i < lastPlayed.Length; i++) lastPlayed[i] = -1f;
