@@ -107,7 +107,10 @@ public class PlayerController : MonoBehaviour
 
         float currentSpeed = moveSpeed * Upgrades.MoveSpeedMultiplier;
         if (IsRunning) currentSpeed *= runMultiplier;
-        Vector3 delta = new Vector3(input.x, 0f, input.y) * currentSpeed * Time.deltaTime;
+        // W walks away from the camera, A / D to its sides (Fix #29: camera behind the hero).
+        Vector3 forward = Stage.Instance != null ? Stage.Instance.FlatForward : Vector3.forward;
+        Vector3 right = Stage.Instance != null ? Stage.Instance.FlatRight : Vector3.right;
+        Vector3 delta = (right * input.x + forward * input.y) * currentSpeed * Time.deltaTime;
 
         // Walls and cars stop us (we slide along them), the city edge too.
         Vector3 p = Mover.Slide(transform.position, delta, radius, transform);

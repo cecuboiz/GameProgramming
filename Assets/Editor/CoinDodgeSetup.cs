@@ -536,16 +536,16 @@ public static class CoinDodgeSetup
 
         var cam = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
         cam.farClipPlane = 250f;
-        cam.transform.position = new Vector3(0, 13f, -7.5f);
-        cam.transform.rotation = Quaternion.Euler(60, 0, 0);
+        cam.transform.position = new Vector3(0, 2.2f, -4f);    // behind the hero (Fix #29), Stage moves it
+        cam.transform.rotation = Quaternion.Euler(14, 0, 0);
         AddPostProcessing(cam, fx.gamePost);
 
         // Light city haze far away (#29).
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogColor = new Color(0.68f, 0.78f, 0.9f);
-        RenderSettings.fogStartDistance = 45f;
-        RenderSettings.fogEndDistance = 130f;
+        RenderSettings.fogStartDistance = 60f;    // the camera looks along the streets now
+        RenderSettings.fogEndDistance = 170f;
 
         var light = Object.FindAnyObjectByType<Light>();
         if (light != null)
@@ -623,6 +623,12 @@ public static class CoinDodgeSetup
         AddPrompt(gunHint, "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!",
                            "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!", 9f);
 
+        // Crosshair in the screen center: shots fly there (Fix #29)
+        hud.crosshairText = CreateText(canvas, "Crosshair", "+", 64, Color.white, Vector2.zero, new Vector2(300, 100));
+        hud.crosshairText.fontStyle = FontStyle.Bold;
+        hud.crosshairText.raycastTarget = false;
+        AddOutline(hud.crosshairText);
+
         BuildLevelUi(canvas, icons);
         BuildBossUi(canvas);
         BuildPauseUi(canvas);
@@ -632,8 +638,8 @@ public static class CoinDodgeSetup
         // Controls hint at the start of a run (fades out)
         var controls = CreateText(canvas, "Controls Hint", "", 30, new Color(1f, 1f, 1f, 0.9f), Vector2.zero, new Vector2(1100, 50));
         Anchor(controls, new Vector2(1, 1), new Vector2(-40, -115), TextAnchor.UpperRight);   // under the distance
-        AddPrompt(controls, "WASD move  ·  SHIFT run  ·  MOUSE aim  ·  CLICK shoot  ·  E car  ·  Q gun  ·  ESC pause",
-                            "L-STICK move  ·  LB run  ·  R-STICK aim + shoot  ·  Y car  ·  X gun  ·  START pause", 10f);
+        AddPrompt(controls, "WASD move  ·  MOUSE look  ·  CLICK shoot  ·  SHIFT run  ·  E car  ·  Q gun  ·  ESC pause",
+                            "L-STICK move  ·  R-STICK look  ·  RT shoot  ·  LB run  ·  Y car  ·  X gun  ·  START pause", 10f);
 
         EditorSceneManager.SaveScene(scene, GameScene);
     }

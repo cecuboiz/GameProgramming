@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// Shoots balls toward the mouse cursor. Hold the left mouse button to keep firing.
+// Shoots balls where the camera looks (the crosshair, Fix #29). Hold the left mouse button
+// (or RT) to keep firing. A monster near the crosshair is hit for sure (aim help).
 // How it shoots depends on the gun in hand (WeaponRoster) and the level-up cards.
 public class BallShooter : MonoBehaviour
 {
@@ -36,12 +37,18 @@ public class BallShooter : MonoBehaviour
         reticle.Hide();
     }
 
-    [Header("Aiming (#28)")]
-    public float stickAimDistance = 4.5f;   // where the reticle sits when aiming with a stick
-    public float autoAimRange = 14f;        // gamepad RT without the right stick: aim at the nearest monster
+    [Header("Aiming (Fix #29: at the crosshair in the screen center)")]
+    public float aimRange = 26f;            // monsters further away are not helped to
+    public float mouseAssist = 0.1f;        // a monster this close to the crosshair (part of the screen height) gets hit
+    public float gamepadAssist = 0.22f;     // sticks are less exact: more help
+    public float reticleDistance = 5f;      // no monster near the crosshair: ground marker this far ahead
 
     AimReticle reticle;
-    Vector3 lastAim = Vector3.forward;
+
+    // For the HUD crosshair: shown while on foot, in the color of the next ball.
+    public bool AimVisible { get; private set; }
+    public Color AimColor { get; private set; }
+    public bool AimLocked { get; private set; }   // a monster is under the crosshair
 
     WeaponRoster.Weapon CurrentWeapon
     {
@@ -59,30 +66,34 @@ public class BallShooter : MonoBehaviour
     void Update()
     {
         PlayerController player = PlayerController.Instance;
+        AimVisible = false;
         if (player != null && (player.IsDead || player.InCar))   // no shooting while driving (#29)
         {
             if (reticle != null) reticle.Hide();
             return;
         }
         if (Time.timeScale == 0f || LevelSystem.IsChoosing) return;   // paused / picking a card
-        GameInput.HideCursorThisFrame();                             // the reticle is the cursor now
+        GameInput.HideCursorThisFrame();                             // the crosshair is the cursor now
 
-        bool wantFire;
-        Vector3 dir;
-        Vector3 aimPoint;
-        bool hasAim = GameInput.Current == GameInput.Device.Gamepad
-            ? GamepadAim(out dir, out aimPoint, out wantFire)
-            : MouseAim(out dir, out aimPoint, out wantFire);
-
-        if (reticle != null)
+        bool wantFire = GameInput.FireHeld;
+        Monster target = MonsterNearCrosshair();
+        AimLocked = target != null;
+        Vector3 dir = Stage.Instance != null ? Stage.Instance.FlatForward : transform.forward;
+        Vector3 aimPoint = transform.position + dir * reticleDistance;
+        if (target != null)
         {
-            if (hasAim || GameInput.Current == GameInput.Device.Gamepad) reticle.Show(aimPoint, NextBallColor(), wantFire);
-            else reticle.Hide();
+            Vector3 to = target.transform.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f) dir = to.normalized;
+            aimPoint = target.transform.position;
         }
 
-        if (hasAim && wantFire && Time.time >= nextFireTime)
+        AimVisible = true;
+        AimColor = NextBallColor();
+        if (reticle != null) reticle.Show(aimPoint, AimColor, wantFire || AimLocked);
+
+        if (wantFire && Time.time >= nextFireTime)
         {
-            lastAim = dir;
             CharacterModel look = GetComponent<CharacterModel>();
             if (look != null) look.FaceDirection(dir);
             FireVolley(dir);
@@ -95,55 +106,29 @@ public class BallShooter : MonoBehaviour
         }
     }
 
-    bool MouseAim(out Vector3 dir, out Vector3 aimPoint, out bool wantFire)
+    // The monster closest to the screen center (the crosshair), in front of the hero and in range.
+    // Balls fly flat, so only left / right matters: the crosshair height is ignored a bit.
+    Monster MonsterNearCrosshair()
     {
-        wantFire = GameInput.FireHeld;
-        return TryGetAimDirection(out dir, out aimPoint);
-    }
+        if (cam == null) return null;
+        float assist = GameInput.Current == GameInput.Device.Gamepad ? gamepadAssist : mouseAssist;
+        float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+        Vector3 forward = Stage.Instance != null ? Stage.Instance.FlatForward : transform.forward;
 
-    // Twin-stick: the right stick aims AND shoots. RT alone shoots at the nearest monster.
-    bool GamepadAim(out Vector3 dir, out Vector3 aimPoint, out bool wantFire)
-    {
-        Vector2 stick = GameInput.AimStick;
-        dir = lastAim;
-        wantFire = false;
-
-        if (stick.sqrMagnitude > 0.2f)
-        {
-            dir = new Vector3(stick.x, 0f, stick.y).normalized;
-            wantFire = true;
-            aimPoint = transform.position + dir * stickAimDistance;
-            return true;
-        }
-
-        if (GameInput.FireHeld)
-        {
-            wantFire = true;
-            Monster target = NearestMonster();
-            if (target != null)
-            {
-                aimPoint = target.transform.position;
-                Vector3 to = aimPoint - transform.position;
-                to.y = 0f;
-                if (to.sqrMagnitude > 0.01f) dir = to.normalized;
-                return true;
-            }
-        }
-        aimPoint = transform.position + dir * stickAimDistance;
-        return wantFire;
-    }
-
-    Monster NearestMonster()
-    {
         Monster best = null;
-        float bestDistance = autoAimRange * autoAimRange;
+        float bestScore = assist;
         foreach (Monster m in Monster.Alive)
         {
             if (m.IsDead) continue;
-            Vector3 v = cam.WorldToViewportPoint(m.transform.position);   // only monsters on screen
-            if (v.z <= 0f || v.x < 0f || v.x > 1f || v.y < 0f || v.y > 1f) continue;
-            float d = (m.transform.position - transform.position).sqrMagnitude;
-            if (d < bestDistance) { bestDistance = d; best = m; }
+            Vector3 to = m.transform.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > aimRange * aimRange || Vector3.Dot(to, forward) <= 0f) continue;
+            Vector3 v = cam.WorldToViewportPoint(m.transform.position + Vector3.up * 0.4f);
+            if (v.z <= 0f) continue;
+            float dx = (v.x - 0.5f) * aspect;    // in screen heights, like dy
+            float dy = (v.y - 0.5f) * 0.5f;
+            float score = Mathf.Sqrt(dx * dx + dy * dy);
+            if (score < bestScore) { bestScore = score; best = m; }
         }
         return best;
     }
@@ -175,23 +160,6 @@ public class BallShooter : MonoBehaviour
             Fire(Quaternion.Euler(0f, angle, 0f) * dir, element, w);
         }
         SoundFX.Play(SoundFX.Sound.Shoot);
-    }
-
-    // Ray from the camera through the mouse, hitting the flat plane at the player's height.
-    bool TryGetAimDirection(out Vector3 dir, out Vector3 target)
-    {
-        dir = Vector3.zero;
-        target = transform.position;
-        Ray ray = cam.ScreenPointToRay(GameInput.MousePosition);
-        Plane plane = new Plane(Vector3.up, transform.position);
-        if (!plane.Raycast(ray, out float distance)) return false;
-
-        target = ray.GetPoint(distance);
-        dir = target - transform.position;
-        dir.y = 0;
-        if (dir.sqrMagnitude < 0.01f) return false;
-        dir.Normalize();
-        return true;
     }
 
     void Fire(Vector3 dir, BallElement element, WeaponRoster.Weapon w)

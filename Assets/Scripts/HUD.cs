@@ -12,6 +12,7 @@ public class HUD : MonoBehaviour
     public Text carText;      // health bar of the car you drive
     public Text promptText;   // "E  DRIVE" next to a car
     public Text gunsText;     // "GUNS  2/4" (#30)
+    public Text crosshairText; // "+" in the screen center, next ball color (Fix #29)
 
     int shownGuns = -1;
 
@@ -46,6 +47,19 @@ public class HUD : MonoBehaviour
         }
 
         UpdateCar(player);
+        UpdateCrosshair();
+    }
+
+    void UpdateCrosshair()
+    {
+        if (crosshairText == null) return;
+        BallShooter shooter = BallShooter.Instance;
+        bool show = shooter != null && shooter.AimVisible;
+        crosshairText.enabled = show;
+        if (!show) return;
+        crosshairText.color = shooter.AimColor;
+        // A monster under the crosshair: it closes in like a target lock.
+        crosshairText.text = shooter.AimLocked ? "[ + ]" : "+";
     }
 
     void UpdateCar(PlayerController player)

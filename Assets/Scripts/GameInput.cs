@@ -5,9 +5,9 @@ using UnityEngine.UI;
 
 // All game controls in one place, using the new Input System (#28).
 // Every action works with keyboard + mouse AND a gamepad (Xbox / PlayStation):
-//   Move   WASD / arrows        | left stick
-//   Aim    mouse                | right stick (aiming also shoots: twin-stick)
-//   Fire   left click           | RT / R2 (without the right stick: auto-aim)
+//   Move   WASD / arrows        | left stick   (away from the camera, Fix #29)
+//   Look   mouse                | right stick  (turns the camera behind the hero, Fix #29)
+//   Fire   left click           | RT / R2      (at the crosshair, helps aim at monsters near it)
 //   Run    Shift                | LB / L1 or left stick press
 //   Pause  Esc / P              | Start / Options
 //   Car    E / F (get in / out) | Y / Triangle            (#29)
@@ -24,6 +24,7 @@ public static class GameInput
     static InputAction interact, brake, switchGun;
     static float rumbleUntil;
     static int hideCursorFrame = -1;
+    static int lockCursorFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Init()
@@ -118,6 +119,12 @@ public static class GameInput
         }
     }
 
+    // How far the mouse moved this frame, in pixels (turns the camera, Fix #29).
+    public static Vector2 LookDelta
+    {
+        get { return Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero; }
+    }
+
     public static Vector2 MousePosition
     {
         get { return Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(Screen.width / 2f, Screen.height / 2f); }
@@ -148,6 +155,13 @@ public static class GameInput
     public static void HideCursorThisFrame()
     {
         hideCursorFrame = Time.frameCount;
+    }
+
+    // Called every frame while playing (Fix #29): the cursor is locked to the window center,
+    // so the mouse can turn the camera all the way around. Menus and pause free it again.
+    public static void LockCursorThisFrame()
+    {
+        lockCursorFrame = Time.frameCount;
     }
 
     // Gamepad menus: make sure some button inside root is selected (D-pad / A works then).
@@ -189,12 +203,16 @@ public static class GameInput
 
         void LateUpdate()
         {
-            Cursor.visible = Current == Device.KeyboardMouse && hideCursorFrame != Time.frameCount;
+            bool locked = lockCursorFrame >= Time.frameCount - 1 && Current == Device.KeyboardMouse;
+            CursorLockMode mode = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            if (Cursor.lockState != mode) Cursor.lockState = mode;
+            Cursor.visible = !locked && Current == Device.KeyboardMouse && hideCursorFrame != Time.frameCount;
         }
 
         void OnDisable()
         {
             StopRumble();
+            Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
     }
