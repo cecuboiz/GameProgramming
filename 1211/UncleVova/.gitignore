@@ -1,0 +1,57 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Asset Store packs (Standard Unity Asset Store EULA: don't redistribute in a
+# public repo). Import them from the Asset Store, see README.
+/[Aa]ssets/RPG Monster DUO PBR Polyart/
+/[Aa]ssets/RPG Monster DUO PBR Polyart.meta
+/[Aa]ssets/BattleRoyaleDuoPAPBR/
+/[Aa]ssets/BattleRoyaleDuoPAPBR.meta
+
+# IDE / project files
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Crash reports / OS
+sysinfo.txt
+crashlytics-buildid.txt
+*.apk
+*.aab
+*.unitypackage
+.DS_Store
+Thumbs.db
+
+# City + car packs (#29, Asset Store EULA)
+/[Aa]ssets/CityVoxelPack/
+/[Aa]ssets/CityVoxelPack.meta
+/[Aa]ssets/Nebula - Free low poly car pack/
+/[Aa]ssets/Nebula - Free low poly car pack.meta
+# Zombie pack (Asset Store EULA)
+/[Aa]ssets/Supercyan Character Pack Zombie Sample/
+/[Aa]ssets/Supercyan Character Pack Zombie Sample.meta
