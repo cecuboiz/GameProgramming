@@ -100,7 +100,9 @@ MonoBehaviour:
   modelScale: 1.9
   modelOffset: {x: 0, y: -0.5, z: 0}
   materialOverride: {fileID: 2100000, guid: afecf0bf2ef2edb418a2071f87a327d9, type: 2}
+  controllerOverride: {fileID: 0}
   turnSpeed: 6
+  selfLight: 0.45
   idleState: IdleBattle
   moveState: WalkFWD
   hitState: GetHit
