@@ -40,8 +40,11 @@ public static class GameExport
         }
 
         // Debug files only developers need: leave them out of the zip.
-        foreach (string dir in Directory.GetDirectories(folder, "*DoNotShip"))
-            Directory.Delete(dir, true);
+        // Unity names them "..._BurstDebugInformation_DoNotShip" and
+        // "..._BackUpThisFolder_ButDontShipItWithYourGame".
+        foreach (string pattern in new[] { "*DoNotShip*", "*DontShip*" })
+            foreach (string dir in Directory.GetDirectories(folder, pattern))
+                Directory.Delete(dir, true);
 
         if (File.Exists(zip)) File.Delete(zip);
         ZipFile.CreateFromDirectory(folder, zip, System.IO.Compression.CompressionLevel.Optimal, includeBaseDirectory: true);

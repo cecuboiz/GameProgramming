@@ -46,6 +46,10 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 
 ## 다른 컴퓨터에서 하기
 
+**바로 받기:** [UncleVova-Windows.zip](https://github.com/cecuboiz/GameProgramming/raw/main/1211/UncleVova-Windows.zip) — 압축을 풀고 `Uncle Vova.exe` 더블클릭 (Windows 64비트, Unity 필요 없음)
+
+직접 만들기:
+
 1. Unity에서 **Tools → CoinDodge → Make Windows Game (.exe + zip)**
 2. 만들어진 `Builds/UncleVova-Windows.zip`을 다른 Windows 컴퓨터로 복사 (USB, 구글 드라이브, GitHub Releases 등)
 3. 압축을 풀고 `Uncle Vova.exe`를 더블클릭 — Unity가 없어도 실행됨

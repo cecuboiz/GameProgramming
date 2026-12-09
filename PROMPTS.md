@@ -47,3 +47,4 @@
 | -- | 1–30 번호 + 게임 이름 빼기 | "바뀐 것마다 1부터 30까지 번호를 붙여서 정확히 무엇이 바뀌었는지 말해줘. 그리고 GTA 같은 말은 빼줘. 어떤 게임 같다고 하지 말고 그냥 이렇게 한다고 말하면 돼" → 발표 슬라이드에 01–30 목록(3장) 추가, README·슬라이드·설명에서 다른 게임 이름을 빼고 하는 일로 설명 (위의 프롬프트 인용은 실제로 한 말이라 그대로 둠) |
 | 추가 | 다른 컴퓨터에서 하기 | "이제 이 게임을 내 컴퓨터 말고 다른 컴퓨터에서도 어떻게 해?" → Tools 메뉴에 Make Windows Game 버튼: Windows용 .exe로 빌드하고 zip으로 묶음 (Builds/, git에는 안 올림) |
 | 추가 | 크레딧 GitHub + 또렷한 폰트 | "크레딧에 내 GitHub가 잘못 써 있어, cecuboiz로 고쳐줘. 다른 오류도 잘 봐줘. 글자 폰트를 더 또렷하게 할 수 있으면 해줘" + "아니면 무료 폰트를 받아야 해?" → 크레딧·README GitHub를 cecuboiz로, 크레딧에 좀비(Supercyan)·폰트 추가, 무료 폰트 Lilita One(OFL)으로 모든 글자 교체(없는 글자 ♥ ▲ ←→는 기본 폰트에서), 총 안내 문구가 GUNS 1/4와 겹치던 것 수정 |
+| 추가 | GitHub에 올리기 + exe 받기 | "https://github.com/cecuboiz/GameProgramming/tree/main/1211 여기에 한 것들을 올려줘. 다른 컴퓨터에서 할 수 있는 exe도 같이" → 프로젝트 전체(커밋 기록 포함)를 GameProgramming 저장소 `1211/UncleVova`에 올림, Windows zip은 `1211/UncleVova-Windows.zip`, 1211 README에 받는 법 설명. exe zip에 개발용 백업 폴더(DontShip)가 같이 들어가던 것 수정 |
