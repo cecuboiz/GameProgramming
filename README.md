@@ -44,6 +44,12 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 3. **Tools → CoinDodge → Build Everything** (머티리얼, 프리팹, 영웅 목록, MainMenu·Game 씬을 생성)
 4. `MainMenu` 씬에서 Play
 
+## 다른 컴퓨터에서 하기
+
+1. Unity에서 **Tools → CoinDodge → Make Windows Game (.exe + zip)**
+2. 만들어진 `Builds/UncleVova-Windows.zip`을 다른 Windows 컴퓨터로 복사 (USB, 구글 드라이브, GitHub Releases 등)
+3. 압축을 풀고 `Uncle Vova.exe`를 더블클릭 — Unity가 없어도 실행됨
+
 ## 외부 에셋
 
 - [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) (Dungeon Mason) — 슬라임 몬스터 (빨강 슬라임은 텍스처 색상 변환으로 직접 제작)
