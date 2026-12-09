@@ -120,13 +120,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Monster
   maxHp: 40
   coinDrop: 12
-  speed: 1.2
-  homing: 0.6
+  speed: 2.6
   coinPrefab: {fileID: 204361614105134383, guid: bbf9ec42f8b80c14aaec4be707af3cb1, type: 3}
   deathEffect: {fileID: 7978004307051764597, guid: 24bdd69c6e27b9e42a92bacaa7ba596f, type: 3}
   deathSound: 4
-  despawnBehind: 12
-  holdAhead: 10
+  despawnDistance: 55
+  stopDistance: 0
   knockbackScale: 0.05
   staggerOnHit: 0
 --- !u!114 &9018927067868881878
@@ -145,7 +144,8 @@ MonoBehaviour:
   minionPrefab: {fileID: 9127352980976073642, guid: 5816181a39aa4c34e99558fb612d13e1, type: 3}
   minionsPerSummon: 2
   actionInterval: 3.5
-  chargeAhead: 2
+  fightDistance: 13
+  keepDistance: 6
   chargeSpeedMultiplier: 3
   chargeTime: 2.2
   arriveState: Taunt

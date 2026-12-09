@@ -119,12 +119,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Monster
   maxHp: 1
   coinDrop: 1
-  speed: 1.6
-  homing: 0
+  speed: 3.2
   coinPrefab: {fileID: 204361614105134383, guid: bbf9ec42f8b80c14aaec4be707af3cb1, type: 3}
   deathEffect: {fileID: 1620041957511610781, guid: e299bd51df6d759499ddde97bc272798, type: 3}
   deathSound: 3
-  despawnBehind: 12
-  holdAhead: 0
+  despawnDistance: 55
+  stopDistance: 0
   knockbackScale: 1
   staggerOnHit: 1

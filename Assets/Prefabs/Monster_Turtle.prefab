@@ -55,7 +55,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.5
+  m_Radius: 0.85
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!54 &5349419361526754011
 Rigidbody:
@@ -97,7 +97,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterModel
   modelPrefab: {fileID: 6753617674297473082, guid: 24a0663f813d4beb91fc0c6b1e8fef36, type: 3}
-  modelScale: 1
+  modelScale: 1.7
   modelOffset: {x: 0, y: -0.5, z: 0}
   materialOverride: {fileID: 0}
   turnSpeed: 12
@@ -118,15 +118,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddc1c2aa9e768fa4c97028fa68cef56c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Monster
-  maxHp: 4
-  coinDrop: 3
-  speed: 1.1
-  homing: 0.25
+  maxHp: 8
+  coinDrop: 4
+  speed: 2
   coinPrefab: {fileID: 204361614105134383, guid: bbf9ec42f8b80c14aaec4be707af3cb1, type: 3}
   deathEffect: {fileID: 7889593444921055059, guid: 44aa5c7691a2191479fee90bdcd55a88, type: 3}
   deathSound: 4
-  despawnBehind: 12
-  holdAhead: 0
+  despawnDistance: 55
+  stopDistance: 0
   knockbackScale: 0.5
   staggerOnHit: 1
 --- !u!114 &7378052015962507284
