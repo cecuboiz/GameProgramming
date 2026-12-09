@@ -4,7 +4,7 @@
 
 Unity 6 (6000.6.11f1, URP) 3D 액션 게임 — 영웅을 골라 넓은 도시를 자유롭게 돌아다니고 자동차를 몰면서, 어두운 밤 골목에서 몰려오는 슬라임·거북이·좀비를 공으로 쓰러뜨리고 코인을 모은다.
 
-만든 사람: **DAVAASUREN TSERENTOGTOKH** · GitHub [ZogsooHairhan](https://github.com/ZogsooHairhan)
+만든 사람: **DAVAASUREN TSERENTOGTOKH** · GitHub [cecuboiz](https://github.com/cecuboiz)
 
 AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해서, 업그레이드를 하나씩 커밋으로 추가하는 기말 프로젝트입니다.
 
@@ -56,6 +56,7 @@ AI로 만든 **허접한 원본 게임**(`v1.0-original` 태그)에서 시작해
 - [Battle Royale Duo Polyart PBR](https://assetstore.unity.com/packages/3d/characters/humanoids/battle-royale-duo-polyart-pbr-185080) (Dungeon Mason) — 남/여 영웅
 - [City Voxel Pack](https://assetstore.unity.com/packages/3d/environments/urban/city-voxel-pack-136141) — 도시 건물 (URP Lit으로 자동 변환)
 - [Character Pack: Zombie Sample](https://assetstore.unity.com/packages/3d/characters/humanoids/fantasy/character-pack-zombie-sample-131604) (Supercyan) — 좀비 (URP Lit으로 자동 변환, 애니메이터는 직접 만듦)
+- [Lilita One](https://fonts.google.com/specimen/Lilita+One) (Juan Montoreano, SIL Open Font License) — 게임 글자 폰트, 저장소에 포함 (`Assets/Resources/Fonts`, 라이선스 파일 같이 있음)
 - [Free low poly car pack](https://assetstore.unity.com/packages/3d/vehicles/land/free-low-poly-car-pack-274606) (Nebula) — 자동차
 
 ## 업그레이드 목록

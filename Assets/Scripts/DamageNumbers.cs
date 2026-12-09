@@ -32,7 +32,7 @@ public class DamageNumbers : MonoBehaviour
     {
         Instance = this;
         canvasRect = GetComponent<RectTransform>();
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = GameFont.Get();
 
         items = new Item[poolSize];
         for (int i = 0; i < poolSize; i++)
@@ -48,7 +48,7 @@ public class DamageNumbers : MonoBehaviour
             item.rect.sizeDelta = new Vector2(200, 80);
             item.text.font = font;
             item.text.fontSize = fontSize;
-            item.text.fontStyle = FontStyle.Bold;
+            item.text.fontStyle = GameFont.Style;
             item.text.alignment = TextAnchor.MiddleCenter;
             item.text.horizontalOverflow = HorizontalWrapMode.Overflow;
             item.text.raycastTarget = false;

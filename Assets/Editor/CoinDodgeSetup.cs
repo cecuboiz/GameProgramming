@@ -56,6 +56,7 @@ public static class CoinDodgeSetup
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (!CheckPacks()) return;
+        ConfigureFont();
 
         EnsureFolder(MaterialDir);
         EnsureFolder(PrefabDir);
@@ -725,7 +726,7 @@ public static class CoinDodgeSetup
         hud.heartsText.supportRichText = true;
         hud.timeText = CreateText(canvas, "Time", "0:00", 54, Color.white, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.timeText, new Vector2(1, 1), new Vector2(-40, -30), TextAnchor.UpperRight);
-        foreach (var t in new[] { hud.coinsText, hud.timeText }) { t.fontStyle = FontStyle.Bold; AddOutline(t); }
+        foreach (var t in new[] { hud.coinsText, hud.timeText }) { t.fontStyle = GameFont.Style; AddOutline(t); }
 
         // Car health + speed (while driving) and the "E  DRIVE" hint under the hero (#29)
         hud.carText = CreateText(canvas, "Car", "CAR", 40, Color.white, Vector2.zero, new Vector2(900, 60));
@@ -737,13 +738,13 @@ public static class CoinDodgeSetup
         // Found guns under the hearts + a hint at the start (#30)
         hud.gunsText = CreateText(canvas, "Guns", "GUNS  1/4", 40, new Color(0.75f, 0.9f, 1f), Vector2.zero, new Vector2(700, 60));
         Anchor(hud.gunsText, new Vector2(0, 1), new Vector2(40, -190), TextAnchor.UpperLeft);
-        var gunHint = CreateText(canvas, "Gun Hint", "", 44, TitleColor, new Vector2(0, 330), new Vector2(1600, 70));
+        var gunHint = CreateText(canvas, "Gun Hint", "", 40, TitleColor, new Vector2(0, 245), new Vector2(1600, 70));   // under "GUNS 1/4", not on it
         AddPrompt(gunHint, "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!",
                            "3 GUNS ARE HIDDEN IN THE BACK ALLEYS — FOLLOW THE LIGHT BEAMS!", 9f);
 
         // Crosshair in the screen center: shots fly there (Fix #29)
         hud.crosshairText = CreateText(canvas, "Crosshair", "+", 64, Color.white, Vector2.zero, new Vector2(300, 100));
-        hud.crosshairText.fontStyle = FontStyle.Bold;
+        hud.crosshairText.fontStyle = GameFont.Style;
         hud.crosshairText.raycastTarget = false;
         AddOutline(hud.crosshairText);
 
@@ -1061,7 +1062,7 @@ public static class CoinDodgeSetup
         menu.heroStages = stages;
 
         var title = CreateText(canvas, "Title", GameTitle, 130, TitleColor, new Vector2(430, 340), new Vector2(1100, 180));
-        title.fontStyle = FontStyle.Bold;
+        title.fontStyle = GameFont.Style;
         AddOutline(title);
 
         // Main buttons + hero select
@@ -1111,9 +1112,10 @@ public static class CoinDodgeSetup
         toggleGo.transform.localScale = Vector3.one * 2f;
         var label = toggleGo.GetComponentInChildren<Text>();
         label.text = "Fullscreen";
+        label.font = GameFont.Get();
         label.color = Color.white;
         label.fontSize = 20;
-        label.fontStyle = FontStyle.Bold;
+        label.fontStyle = GameFont.Style;
         AddOutline(label);
         var toggle = toggleGo.GetComponent<Toggle>();
         UnityEventTools.AddPersistentListener(toggle.onValueChanged, new UnityAction<bool>(menu.SetFullscreen));
@@ -1123,12 +1125,13 @@ public static class CoinDodgeSetup
         // Credits
         var credits = CreateBoxPanel(canvas, "Credits Panel", "CREDITS", menu);
         CreateText(credits, "Body",
-            "Game Design & Development\nDAVAASUREN TSERENTOGTOKH\ngithub.com/ZogsooHairhan\n\n" +
-            "Heroes: Battle Royale Duo Polyart PBR\n" +
-            "Monsters: RPG Monster Duo PBR Polyart\n(Dungeon Mason)\n" +
-            "City: City Voxel Pack  ·  Cars: Nebula\n\n" +
-            "Made with Unity 6\nAI assistant: Claude (Anthropic)",
-            32, Color.white, new Vector2(0, 5), new Vector2(760, 420));
+            "Game Design & Development\nDAVAASUREN TSERENTOGTOKH\ngithub.com/cecuboiz\n\n" +
+            "Heroes, slimes, turtles: Dungeon Mason\n" +
+            "Zombie: Supercyan\n" +
+            "City: City Voxel Pack  ·  Cars: Nebula\n" +
+            "Font: Lilita One (Juan Montoreano)\n\n" +
+            "Made with Unity 6  ·  AI assistant: Claude",
+            30, Color.white, new Vector2(0, 5), new Vector2(760, 420));
         menu.creditsPanel = credits.gameObject;
 
         unlock.gameObject.SetActive(false);
@@ -1139,6 +1142,20 @@ public static class CoinDodgeSetup
     }
 
     // ------------------------------------------------------------------ helpers
+
+    // The UI font (GameFont): keep it dynamic, and let missing characters (♥ ▲ ← →)
+    // come from Unity's built-in font, or from Arial / Segoe UI Symbol on the PC.
+    static void ConfigureFont()
+    {
+        string path = "Assets/Resources/" + GameFont.ResourcePath + ".ttf";
+        var importer = AssetImporter.GetAtPath(path) as TrueTypeFontImporter;
+        if (importer == null) { Debug.LogWarning("Font not found: " + path + " (using Unity's built-in font)"); return; }
+        importer.fontTextureCase = FontTextureCase.Dynamic;
+        importer.includeFontData = true;
+        importer.fontNames = new[] { "Lilita One", "Arial", "Segoe UI Symbol" };
+        importer.fontReferences = new[] { GameFont.Builtin };
+        importer.SaveAndReimport();
+    }
 
     static void EnsureFolder(string path)
     {
@@ -1224,10 +1241,10 @@ public static class CoinDodgeSetup
         go.transform.SetParent(parent, false);
         SetRect(go.GetComponent<RectTransform>(), position, box);
         var text = go.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = GameFont.Get();
         text.text = content;
         text.fontSize = size;
-        text.fontStyle = FontStyle.Bold;
+        text.fontStyle = GameFont.Style;
         text.color = color;
         text.alignment = TextAnchor.MiddleCenter;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1282,8 +1299,9 @@ public static class CoinDodgeSetup
 
         var text = go.GetComponentInChildren<Text>();
         text.text = label;
+        text.font = GameFont.Get();
         text.fontSize = 42;
-        text.fontStyle = FontStyle.Bold;
+        text.fontStyle = GameFont.Style;
         text.color = Color.white;
         AddOutline(text);
 
