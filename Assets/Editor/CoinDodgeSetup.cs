@@ -710,6 +710,7 @@ public static class CoinDodgeSetup
         var canvas = CreateCanvas("HUD Canvas");
         var hud = canvas.gameObject.AddComponent<HUD>();
         canvas.gameObject.AddComponent<DamageNumbers>();
+        canvas.gameObject.AddComponent<ThreatIndicators>();   // red edge arrows: monsters you can't see
         hud.coinsText = CreateText(canvas, "Coins", "COINS  0", 54, TitleColor, Vector2.zero, new Vector2(600, 80));
         Anchor(hud.coinsText, new Vector2(0, 1), new Vector2(40, -30), TextAnchor.UpperLeft);
         hud.heartsText = CreateText(canvas, "Hearts", "♥ ♥ ♥", 64, new Color(1f, 0.3f, 0.3f), Vector2.zero, new Vector2(600, 90));

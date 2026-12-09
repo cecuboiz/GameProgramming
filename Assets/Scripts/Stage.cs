@@ -15,20 +15,22 @@ public class Stage : MonoBehaviour
 
     [Header("Camera (behind the hero)")]
     public Camera followCamera;
-    public float distance = 4.2f;         // meters behind the hero
-    public float driveDistance = 7.5f;    // further back in a car
-    public float pivotHeight = 1.2f;      // the point the camera turns around (above the hero's feet)
-    public float drivePivotHeight = 2.1f;
-    public float startPitch = 14f;        // degrees looking down
-    public float minPitch = -10f;
-    public float maxPitch = 65f;
+    // Higher and further back than a tight shooter camera: you see the streets around you
+    // and the monsters coming (easier to play).
+    public float distance = 6.2f;         // meters behind the hero
+    public float driveDistance = 9f;      // further back in a car
+    public float pivotHeight = 1.6f;      // the point the camera turns around (above the hero's feet)
+    public float drivePivotHeight = 2.4f;
+    public float startPitch = 24f;        // degrees looking down
+    public float minPitch = -5f;
+    public float maxPitch = 72f;          // mouse down: almost a view from above
     public float mouseSensitivity = 0.12f;   // degrees per mouse pixel
     public float stickSpeed = 160f;          // degrees per second at full right stick
     public float followSharpness = 14f;
     public float recenterDelay = 1f;      // in a car: after this long without looking around...
     public float recenterSharpness = 2.5f;   // ...the camera swings back behind the car
     public float collisionRadius = 0.25f;
-    public float fieldOfView = 62f;
+    public float fieldOfView = 66f;
 
     [Header("Camera shake")]
     public float shakeMaxOffset = 0.45f;  // meters at full trauma

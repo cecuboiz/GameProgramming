@@ -243,9 +243,18 @@ public class CityMap : MonoBehaviour
 
     // A free spot between minRadius and maxRadius from 'around' that the camera can't see
     // and that has a way to the hero.
+    // Most waves come from where the camera looks, far away in the mist, so you see them coming
+    // (the camera is behind the hero). The rest come from any side: the red edge arrows show those.
+    [Header("Spawning")]
+    public float frontSpawnShare = 0.7f;
+    public float frontSpawnAngle = 60f;   // degrees left / right of the camera direction
+
     public bool TryFindSpawnPoint(Vector3 around, float minRadius, float maxRadius, out Vector3 point)
     {
-        Camera cam = Camera.main;
+        bool front = Stage.Instance != null && Random.value < frontSpawnShare;
+        Vector3 forward = Stage.Instance != null ? Stage.Instance.FlatForward : Vector3.forward;
+        float minDot = Mathf.Cos(frontSpawnAngle * Mathf.Deg2Rad);
+
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < 40; i++)
             {
@@ -255,11 +264,8 @@ public class CityMap : MonoBehaviour
                 if (c < 0 || !free[c]) continue;
                 if (flowReady && distance[c] < 0) continue;                 // walled in / too far by road
                 if (Mathf.Abs(p.x) > halfSize - 1f || Mathf.Abs(p.z) > halfSize - 1f) continue;
-                if (pass == 0 && cam != null)                               // first try: off screen only
-                {
-                    Vector3 v = cam.WorldToViewportPoint(p);
-                    if (v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f) continue;
-                }
+                if (pass == 0 && front && Vector3.Dot(new Vector3(r.x, 0f, r.y).normalized, forward) < minDot)
+                    continue;                                               // first try: in front
                 point = CellCenter(c);
                 return true;
             }

@@ -8,8 +8,8 @@ public class MonsterSpawner : MonoBehaviour
     public GameObject redMonster;
 
     [Header("Waves")]
-    public float spawnMinDistance = 18f;  // meters from the hero
-    public float spawnMaxDistance = 28f;
+    public float spawnMinDistance = 22f;  // meters from the hero (far: they walk out of the mist)
+    public float spawnMaxDistance = 30f;
     public float groupRadius = 2.5f;      // monsters of one wave come from the same spot
     public float firstWaveDelay = 2f;
     public float waveInterval = 3.2f;
